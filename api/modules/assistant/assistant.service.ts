@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { CONTEXT_CONFIG } from "./context/context.config";
 import {
   searchExercisesTool,
   createAnalyzeTrainingPeriodTool,
@@ -90,7 +91,7 @@ export class AssistantService {
     // Execute LLM request
     const response = await client.beta.messages.create({
       model: "claude-sonnet-5",
-      max_tokens: 2048,
+      max_tokens: CONTEXT_CONFIG.SUMMARY_MAX_TOKENS,
       ...prompt,
     });
 

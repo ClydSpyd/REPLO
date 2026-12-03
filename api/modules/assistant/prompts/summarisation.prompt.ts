@@ -29,7 +29,6 @@ RECONCILIATION
 - Use the previous summary as the foundation.
 - Incorporate relevant new information.
 - Update existing information when explicitly corrected.
-- Preserve existing facts unless contradicted or obsolete.
 - Distinguish user-confirmed facts from assistant
 suggestions and unconfirmed proposals.
 
@@ -53,8 +52,9 @@ consolidate the existing summary.
 Prioritise information according to its relevance
 to future interactions. Do not preserve every detail.
 
-When necessary, sacrifice low-priority information
-to maintain a concise, complete summary.
+Preserve existing high-priority facts unless
+contradicted or obsolete. Consolidate or discard
+lower-priority details as necessary.
 
 The summary should not grow proportionally with
 the conversation length.

@@ -33,7 +33,7 @@ export class SummarisationService {
         eligibleMessageCount,
         CONTEXT_CONFIG.MAXIMUM_BATCH_SIZE,
       );
-
+      
       // skip summarisation if not enough eligible messages
       if (eligibleMessageCount < CONTEXT_CONFIG.SUMMARY_BATCH_SIZE) {
         return;

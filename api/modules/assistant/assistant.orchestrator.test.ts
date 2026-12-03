@@ -3,13 +3,16 @@ import { AssistantOrchestrator } from "./assistant.orchestrator";
 import { ConversationService } from "../conversation/conversation.service";
 import { AssistantService } from "./assistant.service";
 import { RoutineProposal } from "./tools";
+import { SummarisationService } from "./context/summarisation.service";
 
 vi.mock("../conversation/conversation.service");
 vi.mock("./assistant.service");
+vi.mock("./context/summarisation.service");
 
 describe("AssistantOrchestrator", () => {
   let conversationService!: ConversationService;
   let assistantService!: AssistantService;
+  let summaryService!: SummarisationService;
   let orchestrator!: AssistantOrchestrator;
 
   beforeEach(() => {
@@ -17,10 +20,15 @@ describe("AssistantOrchestrator", () => {
 
     conversationService = new ConversationService();
     assistantService = new AssistantService();
+    summaryService = new SummarisationService(
+      conversationService,
+      assistantService,
+    );
 
     orchestrator = new AssistantOrchestrator(
       conversationService,
       assistantService,
+      summaryService,
     );
 
     vi.mocked(assistantService.streamChat).mockResolvedValue(undefined);
@@ -33,26 +41,22 @@ describe("AssistantOrchestrator", () => {
       "conversation-123",
     );
 
-    vi.mocked(conversationService.getPageById).mockResolvedValue({
-      conversationId: "conversation-123",
-      messages: [
-        {
-          role: "user",
-          content: "Build me a workout routine",
-        },
-      ],
-      total: 1,
-      hasMore: false,
-    });
-
     vi.mocked(conversationService.getSummary).mockResolvedValue({
-      total: 1,
+      total: 5,
       summary: "The user prefers strength training.",
+      summarisedMessageCount: 2,
     });
 
     vi.mocked(conversationService.appendProposal).mockResolvedValueOnce(
       "proposal-123",
     );
+
+    vi.mocked(conversationService.getMessagesByIndexRange).mockResolvedValue([
+      {
+        role: "user",
+        content: "Build me a workout routine",
+      },
+    ]);
   });
 
   it("persists the user message before retrieving context", async () => {
@@ -72,8 +76,9 @@ describe("AssistantOrchestrator", () => {
     const appendOrder = vi.mocked(conversationService.appendUserMessage).mock
       .invocationCallOrder[0];
 
-    const retrievalOrder = vi.mocked(conversationService.getPageById).mock
-      .invocationCallOrder[0];
+    const retrievalOrder = vi.mocked(
+      conversationService.getMessagesByIndexRange,
+    ).mock.invocationCallOrder[0];
 
     expect(appendOrder).toBeLessThan(retrievalOrder);
   });
@@ -87,17 +92,17 @@ describe("AssistantOrchestrator", () => {
         onProposal: vi.fn(),
       },
     );
-    
-    expect(conversationService.getPageById).toHaveBeenCalledWith(
+
+    expect(conversationService.getMessagesByIndexRange).toHaveBeenCalledWith(
       "user-123",
       "conversation-123",
-      0,
-      10,
+      2,
+      5,
     );
 
     expect(conversationService.getSummary).toHaveBeenCalledWith(
       "user-123",
-      "conversation-123"
+      "conversation-123",
     );
   });
 
@@ -245,9 +250,29 @@ describe("AssistantOrchestrator", () => {
       ),
     ).rejects.toThrow("Database unavailable");
 
-    expect(conversationService.getPageById).not.toHaveBeenCalled();
+    expect(conversationService.getMessagesByIndexRange).not.toHaveBeenCalled();
     expect(conversationService.getSummary).not.toHaveBeenCalled();
     expect(assistantService.streamChat).not.toHaveBeenCalled();
     expect(conversationService.appendAssistantMessage).not.toHaveBeenCalled();
+  });
+
+  it("summarises after saving the message and before retrieving context", async () => {
+    await orchestrator.handleIncomingMessage(
+      "Build me a workout routine",
+      "user-123",
+      { onToken: vi.fn(), onProposal: vi.fn() },
+    );
+
+    const appendOrder = vi.mocked(conversationService.appendUserMessage).mock
+      .invocationCallOrder[0];
+
+    const summarisationOrder = vi.mocked(summaryService.maybeSummarise).mock
+      .invocationCallOrder[0];
+
+    const retrievalOrder = vi.mocked(conversationService.getSummary).mock
+      .invocationCallOrder[0];
+
+    expect(appendOrder).toBeLessThan(summarisationOrder);
+    expect(summarisationOrder).toBeLessThan(retrievalOrder);
   });
 });

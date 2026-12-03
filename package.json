@@ -19,7 +19,10 @@
     "build": "npm run build -w @replo/shared && npm run build -w @replo/api && npm run build -w @replo/web",
     "lint": "npm run lint -w @replo/web",
     "typecheck": "npm run build -w @replo/shared && npm run build -w @replo/api && npm run build -w @replo/web",
-    "test": "vitest"
+    "test": "vitest --silent=passed-only",
+    "test:log": "vitest",
+    "test:once": "vitest run --silent=passed-only",
+    "test:once:log": "vitest run"
   },
   "devDependencies": {
     "concurrently": "^9.1.2"
