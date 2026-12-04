@@ -4,7 +4,7 @@ import {
   MemoryResponseSchema,
   MemoryOperation,
   UserMemoryType,
-} from "./context/user-memory.schema";
+} from "./context/user-memory/user-memory.schema";
 
 import { CONTEXT_CONFIG } from "./context/context.config";
 import {

@@ -14,7 +14,7 @@ import { ChatMessage } from "./context/context.types";
 import { ConversationService } from "../conversation/conversation.service";
 import { AuthenticatedRequest } from "../../types/auth";
 import { AssistantOrchestrator } from "./assistant.orchestrator";
-import { SummarisationService } from "./context/summarisation.service";
+import { SummarisationService } from "./context/summarisation/summarisation.service";
 
 const assistantService = new AssistantService();
 const conversationService = new ConversationService();

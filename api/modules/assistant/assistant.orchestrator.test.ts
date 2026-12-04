@@ -3,16 +3,16 @@ import { AssistantOrchestrator } from "./assistant.orchestrator";
 import { ConversationService } from "../conversation/conversation.service";
 import { AssistantService } from "./assistant.service";
 import { RoutineProposal } from "./tools";
-import { SummarisationService } from "./context/summarisation.service";
+import { SummarisationService } from "./context/summarisation/summarisation.service";
 
 vi.mock("../conversation/conversation.service");
 vi.mock("./assistant.service");
-vi.mock("./context/summarisation.service");
+vi.mock("./context/summarisation/summarisation.service");
 
 describe("AssistantOrchestrator", () => {
   let conversationService!: ConversationService;
   let assistantService!: AssistantService;
-  let summaryService!: SummarisationService;
+  let summarisationService!: SummarisationService;
   let orchestrator!: AssistantOrchestrator;
 
   beforeEach(() => {
@@ -20,7 +20,7 @@ describe("AssistantOrchestrator", () => {
 
     conversationService = new ConversationService();
     assistantService = new AssistantService();
-    summaryService = new SummarisationService(
+    summarisationService = new SummarisationService(
       conversationService,
       assistantService,
     );
@@ -28,7 +28,7 @@ describe("AssistantOrchestrator", () => {
     orchestrator = new AssistantOrchestrator(
       conversationService,
       assistantService,
-      summaryService,
+      summarisationService,
     );
 
     vi.mocked(assistantService.streamChat).mockResolvedValue(undefined);
@@ -45,6 +45,7 @@ describe("AssistantOrchestrator", () => {
       total: 5,
       summary: "The user prefers strength training.",
       summarisedMessageCount: 2,
+      memoryExtractedCount:2
     });
 
     vi.mocked(conversationService.appendProposal).mockResolvedValueOnce(
@@ -266,7 +267,7 @@ describe("AssistantOrchestrator", () => {
     const appendOrder = vi.mocked(conversationService.appendUserMessage).mock
       .invocationCallOrder[0];
 
-    const summarisationOrder = vi.mocked(summaryService.maybeSummarise).mock
+    const summarisationOrder = vi.mocked(summarisationService.maybeSummarise).mock
       .invocationCallOrder[0];
 
     const retrievalOrder = vi.mocked(conversationService.getContextMetadata).mock

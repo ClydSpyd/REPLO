@@ -3,7 +3,7 @@ import { ProposalPayload } from "../conversation/conversation.types";
 import { AssistantService } from "./assistant.service";
 import { buildContext } from "./context/context-builder";
 import { mapConversationMessages } from "./context/conversation-message-mapper";
-import { SummarisationService } from "./context/summarisation.service";
+import { SummarisationService } from "./context/summarisation/summarisation.service";
 
 const SYSTEM_PROMPT = `You are Coach, a friendly fitness assistant built into the REPLO workout-tracking app.
 Give practical, general fitness and training guidance. Keep answers concise.

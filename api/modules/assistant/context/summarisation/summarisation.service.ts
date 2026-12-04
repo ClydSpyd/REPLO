@@ -1,7 +1,7 @@
-import { ConversationService } from "../../conversation/conversation.service";
-import { AssistantService } from "../assistant.service";
-import { CONTEXT_CONFIG } from "./context.config";
-import { mapConversationMessages } from "./conversation-message-mapper";
+import { ConversationService } from "../../../conversation/conversation.service";
+import { AssistantService } from "../../assistant.service";
+import { CONTEXT_CONFIG } from "../context.config";
+import { mapConversationMessages } from "../conversation-message-mapper";
 
 export class SummarisationService {
   constructor(

@@ -1,5 +1,5 @@
-import { ConversationService } from "../../conversation/conversation.service";
-import { CONTEXT_CONFIG } from "./context.config";
+import { ConversationService } from "../../../conversation/conversation.service";
+import { CONTEXT_CONFIG } from "../context.config";
 
 export class UserMemoryService {
   constructor(private conversationService: ConversationService) {}
@@ -17,11 +17,11 @@ export class UserMemoryService {
 
       // determine messages eligible for memory extraction
       const totalMessages = conversation.total;
-      const summarisedMessageCount = conversation.memoryExtractedCount
+      const extractedMessageCount = conversation.memoryExtractedCount
 
       const eligibleMessageCount =
         totalMessages -
-        summarisedMessageCount -
+        extractedMessageCount -
         CONTEXT_CONFIG.RECENT_WINDOW_SIZE;
 
       const batchSize = Math.min(
@@ -39,8 +39,8 @@ export class UserMemoryService {
         await this.conversationService.getMessagesByIndexRange(
           userId,
           conversationId,
-          summarisedMessageCount,
-          summarisedMessageCount + batchSize,
+          extractedMessageCount,
+          extractedMessageCount + batchSize,
         );
 
       if (messagesToSummarise.length === 0) {
@@ -51,7 +51,7 @@ export class UserMemoryService {
         `[memory extraction] messages to extract: ${messagesToSummarise.length}`,
       );
 
-      // 
+      // request extraction from model
     } catch (error) {}
   }
 }

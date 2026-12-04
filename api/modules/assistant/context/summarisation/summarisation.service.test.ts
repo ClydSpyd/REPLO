@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SummarisationService } from "./summarisation.service";
-import { ConversationService } from "../../conversation/conversation.service";
-import { AssistantService } from "../assistant.service";
-import { CONTEXT_CONFIG } from "./context.config";
-import { ConversationMessage } from "../../conversation/conversation.types";
+import { ConversationService } from "../../../conversation/conversation.service";
+import { AssistantService } from "../../assistant.service";
+import { CONTEXT_CONFIG } from "../context.config";
+import { ConversationMessage } from "../../../conversation/conversation.types";
 
-vi.mock("../../conversation/conversation.service");
-vi.mock("../assistant.service");
+vi.mock("../../../conversation/conversation.service");
+vi.mock("../../assistant.service");
 
 const USER_ID = "user-123";
 const CONVERSATION_ID = "conversation-123";
@@ -46,6 +46,7 @@ describe("SummarisationService", () => {
       total: 25,
       summary: PREVIOUS_SUMMARY,
       summarisedMessageCount: 5,
+      memoryExtractedCount:5
     });
   });
 
@@ -62,6 +63,7 @@ describe("SummarisationService", () => {
       total: 24,
       summary: PREVIOUS_SUMMARY,
       summarisedMessageCount: 5,
+      memoryExtractedCount:5,
     });
 
     await summarisationService.maybeSummarise(USER_ID, CONVERSATION_ID);
@@ -79,6 +81,7 @@ describe("SummarisationService", () => {
       total: 100,
       summary: PREVIOUS_SUMMARY,
       summarisedMessageCount: 5,
+      memoryExtractedCount: 5,
     });
 
     await summarisationService.maybeSummarise(USER_ID, CONVERSATION_ID);

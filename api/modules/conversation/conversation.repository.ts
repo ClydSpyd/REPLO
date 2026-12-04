@@ -138,7 +138,9 @@ export class ConversationRepository {
           total: { $size: "$messages" },
           summary: "$summary",
           summarisedMessageCount: "$summarisedMessageCount",
-          memoryExtractedCount: "$memoryExtractedCount",
+          memoryExtractedCount: {
+            $ifNull: ["$memoryExtractedCount", 0],
+          },
         },
       },
     ]);

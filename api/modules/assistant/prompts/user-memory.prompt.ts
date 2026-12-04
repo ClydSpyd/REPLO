@@ -1,5 +1,5 @@
 import { ChatMessage } from "../context/context.types";
-import { UserMemoryType } from "../context/user-memory.schema";
+import { UserMemoryType } from "../context/user-memory/user-memory.schema";
 
 export const USER_MEMORY_EXTRACTION_PROMPT = `
 You are a user memory extraction engine for REPLO,
