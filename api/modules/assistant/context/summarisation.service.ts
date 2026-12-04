@@ -12,7 +12,7 @@ export class SummarisationService {
   async maybeSummarise(userId: string, conversationId: string) {
     try {
       // retrieve existing summary
-      const conversation = await this.conversationService.getSummary(
+      const conversation = await this.conversationService.getContextMetadata(
         userId,
         conversationId,
       );

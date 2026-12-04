@@ -7,7 +7,7 @@ export class UserMemoryService {
   async maybeExtractMemoryData(userId: string, conversationId: string) {
     try {
       // retrieve existing summary
-      const conversation = await this.conversationService.getSummary(
+      const conversation = await this.conversationService.getContextMetadata(
         userId,
         conversationId,
       );
@@ -17,7 +17,7 @@ export class UserMemoryService {
 
       // determine messages eligible for memory extraction
       const totalMessages = conversation.total;
-      const summarisedMessageCount = conversation.summarisedMessageCount;
+      const summarisedMessageCount = conversation.memoryExtractedCount
 
       const eligibleMessageCount =
         totalMessages -

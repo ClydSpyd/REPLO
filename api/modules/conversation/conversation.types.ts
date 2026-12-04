@@ -8,6 +8,7 @@ export interface Conversation {
   lastActiveAt: Date;
   summary: string;
   summarisedMessageCount: number;
+  memoryExtractedCount: number;
   createdAt: Date;
   updatedAt: Date;
 }

@@ -27,7 +27,7 @@ const MemorySchema = z.discriminatedUnion("operation", [
 ]);
 
 const MemoryResponseSchema = z.object({
-  memories: z.array(MemorySchema),
+  operations: z.array(MemorySchema),
 });
 
 export type UserMemoryType = {

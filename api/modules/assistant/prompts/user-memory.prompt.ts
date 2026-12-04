@@ -90,7 +90,7 @@ INTEGRITY
 
 OUTPUT
 
-Return an object with a "memories" array of proposed memory operations.
+Return an object with an "operations" array of proposed memory operations.
 Each item is one of the following operations.
 
 ADD:
@@ -114,7 +114,7 @@ REMOVE:
   "memoryId": string
 }
 
-Return an empty "memories" array if no memory changes are necessary.
+Return an empty "operations" array if no memory changes are necessary.
 `;
 
 export function buildUserMemoryPrompt(

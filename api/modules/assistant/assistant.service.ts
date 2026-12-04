@@ -142,6 +142,6 @@ export class AssistantService {
       throw new Error("Memory extraction returned no parsed output");
     }
 
-    return response.parsed_output.memories;
+    return response.parsed_output.operations;
   }
 }

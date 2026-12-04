@@ -38,7 +38,7 @@ export class AssistantOrchestrator {
 
     // retreive unsummarised messages, summary and memory data
     const { summary, total, summarisedMessageCount } =
-      await this.conversationService.getSummary(userId, conversationId);
+      await this.conversationService.getContextMetadata(userId, conversationId);
 
     const messages = await this.conversationService.getMessagesByIndexRange(
       userId,

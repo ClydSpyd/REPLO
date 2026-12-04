@@ -41,7 +41,7 @@ describe("AssistantOrchestrator", () => {
       "conversation-123",
     );
 
-    vi.mocked(conversationService.getSummary).mockResolvedValue({
+    vi.mocked(conversationService.getContextMetadata).mockResolvedValue({
       total: 5,
       summary: "The user prefers strength training.",
       summarisedMessageCount: 2,
@@ -100,7 +100,7 @@ describe("AssistantOrchestrator", () => {
       5,
     );
 
-    expect(conversationService.getSummary).toHaveBeenCalledWith(
+    expect(conversationService.getContextMetadata).toHaveBeenCalledWith(
       "user-123",
       "conversation-123",
     );
@@ -251,7 +251,7 @@ describe("AssistantOrchestrator", () => {
     ).rejects.toThrow("Database unavailable");
 
     expect(conversationService.getMessagesByIndexRange).not.toHaveBeenCalled();
-    expect(conversationService.getSummary).not.toHaveBeenCalled();
+    expect(conversationService.getContextMetadata).not.toHaveBeenCalled();
     expect(assistantService.streamChat).not.toHaveBeenCalled();
     expect(conversationService.appendAssistantMessage).not.toHaveBeenCalled();
   });
@@ -269,7 +269,7 @@ describe("AssistantOrchestrator", () => {
     const summarisationOrder = vi.mocked(summaryService.maybeSummarise).mock
       .invocationCallOrder[0];
 
-    const retrievalOrder = vi.mocked(conversationService.getSummary).mock
+    const retrievalOrder = vi.mocked(conversationService.getContextMetadata).mock
       .invocationCallOrder[0];
 
     expect(appendOrder).toBeLessThan(summarisationOrder);

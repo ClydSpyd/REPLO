@@ -117,18 +117,20 @@ export class ConversationRepository {
   }
 
   /** Summary of one conversation, scoped by owner. */
-  async getSummary(
+  async getContextMetadata(
     userId: string,
     conversationId: string,
   ): Promise<{
     total: number;
     summary: string;
     summarisedMessageCount: number;
+    memoryExtractedCount: number;
   }> {
     const [result] = await ConversationModel.aggregate<{
       total: number;
       summary: string;
       summarisedMessageCount: number;
+      memoryExtractedCount: number;
     }>([
       { $match: ownedBy(userId, conversationId) },
       {
@@ -136,10 +138,18 @@ export class ConversationRepository {
           total: { $size: "$messages" },
           summary: "$summary",
           summarisedMessageCount: "$summarisedMessageCount",
+          memoryExtractedCount: "$memoryExtractedCount",
         },
       },
     ]);
-    return result ?? { total: 0, summary: "", summarisedMessageCount: 0 };
+    return (
+      result ?? {
+        total: 0,
+        summary: "",
+        summarisedMessageCount: 0,
+        memoryExtractedCount: 0,
+      }
+    );
   }
 
   /** Retrieve messages within a specific index range, scoped by owner. */
@@ -169,6 +179,26 @@ export class ConversationRepository {
         $set: {
           summary,
           summarisedMessageCount,
+        },
+      },
+    );
+
+    if (result.matchedCount === 0) {
+      throw new Error("Conversation not found");
+    }
+  }
+
+  /** update memory extracted count for a conversation, scoped by owner. */
+  async updateMemoryExtractedCount(
+    userId: string,
+    conversationId: string,
+    memoryExtractedCount: number,
+  ): Promise<void> {
+    const result = await ConversationModel.updateOne(
+      ownedBy(userId, conversationId),
+      {
+        $set: {
+          memoryExtractedCount,
         },
       },
     );

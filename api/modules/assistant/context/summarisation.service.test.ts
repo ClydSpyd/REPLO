@@ -42,7 +42,7 @@ describe("SummarisationService", () => {
       MOCK_MESSAGES,
     );
 
-    vi.mocked(conversationService.getSummary).mockResolvedValue({
+    vi.mocked(conversationService.getContextMetadata).mockResolvedValue({
       total: 25,
       summary: PREVIOUS_SUMMARY,
       summarisedMessageCount: 5,
@@ -51,14 +51,14 @@ describe("SummarisationService", () => {
 
   it("Retrieves conversation metadata", async () => {
     await summarisationService.maybeSummarise(USER_ID, CONVERSATION_ID);
-    expect(conversationService.getSummary).toHaveBeenCalledWith(
+    expect(conversationService.getContextMetadata).toHaveBeenCalledWith(
       USER_ID,
       CONVERSATION_ID,
     );
   });
 
   it("does not summarise below threshold", async () => {
-    vi.mocked(conversationService.getSummary).mockResolvedValue({
+    vi.mocked(conversationService.getContextMetadata).mockResolvedValue({
       total: 24,
       summary: PREVIOUS_SUMMARY,
       summarisedMessageCount: 5,
@@ -69,13 +69,13 @@ describe("SummarisationService", () => {
   });
 
   it("summarises at minimum threshold", async () => {
-    // beforeEach -> getSummary()
+    // beforeEach -> getContextMetadata()
     await summarisationService.maybeSummarise(USER_ID, CONVERSATION_ID);
     expect(assistantService.summariseConversation).toHaveBeenCalled();
   });
 
   it("caps retrieval at maximum batch size", async () => {
-    vi.mocked(conversationService.getSummary).mockResolvedValue({
+    vi.mocked(conversationService.getContextMetadata).mockResolvedValue({
       total: 100,
       summary: PREVIOUS_SUMMARY,
       summarisedMessageCount: 5,
@@ -101,7 +101,7 @@ describe("SummarisationService", () => {
   });
 
   it("passes LLM the correct context", async () => {
-    // beforeEach -> getSummary()
+    // beforeEach -> getContextMetadata()
     await summarisationService.maybeSummarise(USER_ID, CONVERSATION_ID);
     expect(assistantService.summariseConversation).toHaveBeenCalledWith(
       PREVIOUS_SUMMARY,
@@ -116,7 +116,7 @@ describe("SummarisationService", () => {
   });
 
   it("does not update DB for empty summary", async () => {
-    // beforeEach -> getSummary()
+    // beforeEach -> getContextMetadata()
     vi.mocked(assistantService.summariseConversation).mockResolvedValue("");
     await summarisationService.maybeSummarise(USER_ID, CONVERSATION_ID);
     expect(conversationService.updateSummary).not.toHaveBeenCalled();

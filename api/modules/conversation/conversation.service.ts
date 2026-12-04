@@ -1,6 +1,11 @@
 import { randomUUID } from "crypto";
 import { ConversationRepository } from "./conversation.repository";
-import { ConversationMessage, MessagePage, ProposalPayload, ProposalStatus } from "./conversation.types";
+import {
+  ConversationMessage,
+  MessagePage,
+  ProposalPayload,
+  ProposalStatus,
+} from "./conversation.types";
 
 export class ConversationService {
   private repository = new ConversationRepository();
@@ -120,30 +125,31 @@ export class ConversationService {
   }
 
   /** Summary of a specific conversation; empty if missing or not owned. */
-  async getSummary(
+  async getContextMetadata(
     userId: string,
     conversationId: string,
   ): Promise<{
     total: number;
     summary: string;
     summarisedMessageCount: number;
+    memoryExtractedCount: number;
   }> {
-    return this.repository.getSummary(userId, conversationId);
+    return this.repository.getContextMetadata(userId, conversationId);
   }
 
   async getMessagesByIndexRange(
-  userId: string,
-  conversationId: string,
-  startIndex: number,
-  endIndex: number,
-): Promise<ConversationMessage[]> {
+    userId: string,
+    conversationId: string,
+    startIndex: number,
+    endIndex: number,
+  ): Promise<ConversationMessage[]> {
     return this.repository.getMessagesByIndexRange(
       userId,
       conversationId,
       startIndex,
       endIndex,
     );
-  } 
+  }
 
   async updateSummary(
     userId: string,
@@ -156,6 +162,18 @@ export class ConversationService {
       conversationId,
       summary,
       summarisedMessageCount,
+    );
+  }
+
+  async updateMemoryExtractedCount(
+    userId: string,
+    conversationId: string,
+    memoryExtractedCount: number,
+  ): Promise<void> {
+    await this.repository.updateMemoryExtractedCount(
+      userId,
+      conversationId,
+      memoryExtractedCount,
     );
   }
 }
