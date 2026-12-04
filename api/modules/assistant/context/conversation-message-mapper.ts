@@ -3,7 +3,7 @@ import {
   ProposalPayload,
   ProposalStatus,
 } from "../../conversation/conversation.types";
-import { ChatMessage } from "../assistant.service";
+import { ChatMessage } from "./context.types";
 
 export function mapConversationMessages(
   messages: ConversationMessage[],

@@ -47,7 +47,7 @@ export class AssistantOrchestrator {
       total,
     );
 
-    // build ModelContext payload
+    // build ChatModelContext payload
     const modelContext = buildContext({
       systemInstructions: [SYSTEM_PROMPT],
       userMemory: [],

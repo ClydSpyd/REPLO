@@ -59,6 +59,7 @@ const ConversationSchema = new mongoose.Schema(
     lastActiveAt: { type: Date, default: Date.now },
     summary: { type: String, default: "" },
     summarisedMessageCount: { type: Number, default: 0 },
+    memoryExtractedCount: { type: Number, default: 0 },
   },
   { timestamps: true },
 );

@@ -1,4 +1,11 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+import {
+  MemoryResponseSchema,
+  MemoryOperation,
+  UserMemoryType,
+} from "./context/user-memory.schema";
+
 import { CONTEXT_CONFIG } from "./context/context.config";
 import {
   searchExercisesTool,
@@ -8,16 +15,11 @@ import {
   RoutineProposal,
   createReadRoutinesTool,
 } from "./tools";
-import { ModelContext } from "./context/context.types";
+import { ChatMessage, ChatModelContext } from "./context/context.types";
 import { buildSummarisationPrompt } from "./prompts/summarisation.prompt";
+import { buildUserMemoryPrompt } from "./prompts/user-memory.prompt";
 
 const client = new Anthropic();
-
-/** One turn in the conversation. Mirrors the Anthropic message shape. */
-export interface ChatMessage {
-  role: "user" | "assistant";
-  content: string;
-}
 
 const buildTools = (
   userId: string,
@@ -48,7 +50,7 @@ export class AssistantService {
    * text delta. Resolves when the reply is complete (rejects on API error).
    */
   async streamChat(
-    modelContext: ModelContext,
+    modelContext: ChatModelContext,
     onToken: (text: string) => void,
     emitProposal: (proposal: RoutineProposal) => void | Promise<void>,
     userId: string,
@@ -112,5 +114,34 @@ export class AssistantService {
       .filter((block) => block.type === "text")
       .map((block) => block.text)
       .join("\n");
+  }
+
+  async extractUserMemories(
+    existingMemories: UserMemoryType[],
+    newMessages: ChatMessage[],
+  ): Promise<MemoryOperation[]> {
+    // Construct memory extraction prompt
+    const prompt = buildUserMemoryPrompt(existingMemories, newMessages);
+
+    // Execute LLM request
+    const response = await client.messages.parse({
+      model: "claude-sonnet-5",
+      max_tokens: CONTEXT_CONFIG.MEMORY_MAX_TOKENS,
+      ...prompt,
+      output_config: {
+        format: zodOutputFormat(MemoryResponseSchema),
+      },
+    });
+
+    // A truncated response can't be parsed, so report it as such
+    if (response.stop_reason === "max_tokens") {
+      throw new Error("Memory extraction response truncated");
+    }
+
+    if (!response.parsed_output) {
+      throw new Error("Memory extraction returned no parsed output");
+    }
+
+    return response.parsed_output.memories;
   }
 }

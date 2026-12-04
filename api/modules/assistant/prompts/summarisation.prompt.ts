@@ -1,4 +1,4 @@
-import { ChatMessage } from "../assistant.service";
+import { ChatMessage } from "../context/context.types";
 
 export const SUMMARISATION_PROMPT = `
 You are a conversation summarisation engine for REPLO,

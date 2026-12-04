@@ -9,7 +9,8 @@
  *   error    { message}    something went wrong
  */
 import { Request, Response } from "express";
-import { AssistantService, ChatMessage } from "./assistant.service";
+import { AssistantService } from "./assistant.service";
+import { ChatMessage } from "./context/context.types";
 import { ConversationService } from "../conversation/conversation.service";
 import { AuthenticatedRequest } from "../../types/auth";
 import { AssistantOrchestrator } from "./assistant.orchestrator";

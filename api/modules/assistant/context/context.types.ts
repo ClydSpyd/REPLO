@@ -1,4 +1,8 @@
-import { ChatMessage } from "../assistant.service";
+/** One turn in the conversation. Mirrors the Anthropic message shape. */
+export interface ChatMessage {
+  role: "user" | "assistant";
+  content: string;
+}
 
 export interface ContextBuilderInput {
   systemInstructions: string[];
@@ -7,7 +11,7 @@ export interface ContextBuilderInput {
   recentMessages: ChatMessage[];
 }
 
-export interface ModelContext {
+export interface ChatModelContext {
   system: string;
   messages: ChatMessage[];
 }

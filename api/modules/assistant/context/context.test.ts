@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { ChatMessage } from "../assistant.service";
-import { ContextBuilderInput, ModelContext } from "./context.types";
+import { ChatMessage } from "./context.types";
+import { ContextBuilderInput, ChatModelContext } from "./context.types";
 import { buildContext } from "./context-builder";
 
 const mockMessages: ChatMessage[] = [
@@ -21,14 +21,14 @@ const mockUserMemory: string[] = ["User prefers concise answers."];
 const mockSummary = "User prefers concise answers.";
 
 describe("ContextBuilder", () => {
-  it("Returns full ModelContext when provided complete input", () => {
+  it("Returns full ChatModelContext when provided complete input", () => {
     const input: ContextBuilderInput = {
       systemInstructions: mockSystemInstructions,
       recentMessages: mockMessages,
       userMemory: mockUserMemory,
       summary: mockSummary,
     };
-    const modelContext: ModelContext = buildContext(input);
+    const modelContext: ChatModelContext = buildContext(input);
     expect(modelContext.messages).toHaveLength(mockMessages.length);
     expect(modelContext.system).toContain("CORE INSTRUCTIONS");
     expect(modelContext.system).toContain("USER MEMORY");
@@ -38,27 +38,27 @@ describe("ContextBuilder", () => {
     expect(modelContext.system).toContain(mockSummary);
   });
 
-  it("Returns partial ModelContext when provided incomplete input", () => {
+  it("Returns partial ChatModelContext when provided incomplete input", () => {
     const input: ContextBuilderInput = {
       systemInstructions: mockSystemInstructions,
       recentMessages: mockMessages,
       userMemory: [],
     };
-    const modelContext: ModelContext = buildContext(input);
+    const modelContext: ChatModelContext = buildContext(input);
     expect(modelContext.messages).toHaveLength(mockMessages.length);
     expect(modelContext.system).toContain("CORE INSTRUCTIONS");
     expect(modelContext.system).not.toContain("USER MEMORY");
     expect(modelContext.system).not.toContain("CONVERSATION SUMMARY");
   });
 
-  it("Provides the exact messages in the ModelContext", () => {
+  it("Provides the exact messages in the ChatModelContext", () => {
     const input: ContextBuilderInput = {
       systemInstructions: mockSystemInstructions,
       recentMessages: mockMessages,
       userMemory: mockUserMemory,
       summary: mockSummary,
     };
-    const modelContext: ModelContext = buildContext(input);
+    const modelContext: ChatModelContext = buildContext(input);
     expect(modelContext.messages).toEqual(mockMessages);
   });
 });
