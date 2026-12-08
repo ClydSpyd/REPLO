@@ -40,7 +40,7 @@ export class AssistantOrchestrator {
 
     // non-blocking async operation for memory extraction
     // this operation can take some time so we fire-and-forget it
-    this.userMemoryService.maybeExtractMemoryData(userId, conversationId);
+    void this.userMemoryService.maybeExtractMemoryData(userId, conversationId);
 
     // retreive unsummarised messages, summary and memory data
     const { summary, total, summarisedMessageCount } =

@@ -1,9 +1,8 @@
 import { ConversationService } from "../../../conversation/conversation.service";
 import { AssistantService } from "../../assistant.service";
 import { CONTEXT_CONFIG } from "../context.config";
-import { calculateEligibleBatch } from "../eligible-batch-calculator";
+import { ContextBatchService } from "../eligible-batch-calculator";
 import { UserMemoryRepository } from "./user-memory.repository";
-import { UserMemoryType } from "./user-memory.schema";
 
 export class UserMemoryService {
   constructor(
@@ -25,31 +24,18 @@ export class UserMemoryService {
       }
 
       // determine messages eligible for memory extraction
-      const totalMessages = conversation.total;
-      const extractedMessageCount = conversation.memoryExtractedCount;
-      const { eligibleMessageCount, batchSize } = calculateEligibleBatch(
-        totalMessages,
-        extractedMessageCount,
+      const contextBatchService = new ContextBatchService(
+        this.conversationService,
       );
-
-      console.log(
-        `[memory extraction] eligibleMessageCount: ${eligibleMessageCount}, batchSize: ${batchSize}`,
+      
+      const messagesToExtract = await contextBatchService.getEligibleBatch(
+        userId,
+        conversationId,
+        conversation.total,
+        conversation.memoryExtractedCount,
+        CONTEXT_CONFIG.SUMMARY_BATCH_SIZE,
       );
-
-      // skip memory extraction if not enough eligible messages
-      if (eligibleMessageCount < CONTEXT_CONFIG.SUMMARY_BATCH_SIZE) {
-        return;
-      }
-
-      // extract messages for memory extraction by index range
-      const messagesToExtract =
-        await this.conversationService.getMessagesByIndexRange(
-          userId,
-          conversationId,
-          extractedMessageCount,
-          extractedMessageCount + batchSize,
-        );
-
+      
       if (messagesToExtract.length === 0) {
         return;
       }

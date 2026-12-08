@@ -1,8 +1,8 @@
 import { ConversationService } from "../../../conversation/conversation.service";
 import { AssistantService } from "../../assistant.service";
+import { ContextBatchService } from "../eligible-batch-calculator";
 import { CONTEXT_CONFIG } from "../context.config";
 import { mapConversationMessages } from "../conversation-message-mapper";
-import { calculateEligibleBatch } from "../eligible-batch-calculator";
 
 export class SummarisationService {
   constructor(
@@ -21,28 +21,19 @@ export class SummarisationService {
         return;
       }
 
-      // determine messages eligible for summarisation
-      const totalMessages = metaContext.total;
-      const summarisedMessageCount = metaContext.summarisedMessageCount;
-      const { eligibleMessageCount, batchSize } = calculateEligibleBatch(
-        totalMessages,
-        summarisedMessageCount,
+      const contextBatchService = new ContextBatchService(
+        this.conversationService,
+      );
+
+      const messagesToSummarise = await contextBatchService.getEligibleBatch(
+        userId,
+        conversationId,
+        metaContext.total,
+        metaContext.summarisedMessageCount,
+        CONTEXT_CONFIG.SUMMARY_BATCH_SIZE,
       );
 
       // skip summarisation if not enough eligible messages
-      if (eligibleMessageCount < CONTEXT_CONFIG.SUMMARY_BATCH_SIZE) {
-        return;
-      }
-
-      // extract messages to summarise by index range
-      const messagesToSummarise =
-        await this.conversationService.getMessagesByIndexRange(
-          userId,
-          conversationId,
-          summarisedMessageCount,
-          summarisedMessageCount + batchSize,
-        );
-
       if (messagesToSummarise.length === 0) {
         return;
       }
@@ -66,15 +57,17 @@ export class SummarisationService {
         userId,
         conversationId,
         updatedSummary,
-        summarisedMessageCount + messagesToSummarise.length,
+        metaContext.summarisedMessageCount + messagesToSummarise.length,
       );
 
       console.log("[summarisation] Completed", {
         conversationId,
         messagesSummarised: messagesToSummarise.length,
-        previousCheckpoint: summarisedMessageCount,
-        newCheckpoint: summarisedMessageCount + messagesToSummarise.length,
+        previousCheckpoint: metaContext.summarisedMessageCount,
+        newCheckpoint:
+          metaContext.summarisedMessageCount + messagesToSummarise.length,
       });
+      
     } catch (error) {
       console.error("[summarisation] failed to summarise metaContext:", error);
     }
