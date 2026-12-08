@@ -4,16 +4,19 @@ import { ConversationService } from "../conversation/conversation.service";
 import { AssistantService } from "./assistant.service";
 import { RoutineProposal } from "./tools";
 import { SummarisationService } from "./context/summarisation/summarisation.service";
+import { UserMemoryService } from "./context/user-memory/user-memory.service";
 
 vi.mock("../conversation/conversation.service");
 vi.mock("./assistant.service");
 vi.mock("./context/summarisation/summarisation.service");
+vi.mock("./context/user-memory/user-memory.service");
 
 describe("AssistantOrchestrator", () => {
   let conversationService!: ConversationService;
   let assistantService!: AssistantService;
   let summarisationService!: SummarisationService;
   let orchestrator!: AssistantOrchestrator;
+  let userMemoryService!: UserMemoryService;
 
   beforeEach(() => {
     vi.resetAllMocks();
@@ -24,11 +27,16 @@ describe("AssistantOrchestrator", () => {
       conversationService,
       assistantService,
     );
+    userMemoryService = new UserMemoryService(
+      conversationService,
+      assistantService,
+    );
 
     orchestrator = new AssistantOrchestrator(
       conversationService,
       assistantService,
       summarisationService,
+      userMemoryService,
     );
 
     vi.mocked(assistantService.streamChat).mockResolvedValue(undefined);

@@ -124,7 +124,7 @@ export class ConversationService {
     };
   }
 
-  /** Summary of a specific conversation; empty if missing or not owned. */
+  /** msg count, summary, and sumarised + extracted counts of a specific conversation; empty if missing or not owned. */
   async getContextMetadata(
     userId: string,
     conversationId: string,

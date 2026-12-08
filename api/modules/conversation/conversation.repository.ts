@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 import { ConversationModel } from "./conversation.model";
-import { Conversation, ConversationMessage } from "./conversation.types";
+import { ConversationMessage } from "./conversation.types";
 
 // Aggregate doesn't auto-cast ids like find() does, so cast explicitly.
 const ownedBy = (userId: string, conversationId: string) => ({

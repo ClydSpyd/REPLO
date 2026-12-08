@@ -1,8 +1,17 @@
 import { ConversationService } from "../../../conversation/conversation.service";
+import { AssistantService } from "../../assistant.service";
 import { CONTEXT_CONFIG } from "../context.config";
+import { calculateEligibleBatch } from "../eligible-batch-calculator";
+import { UserMemoryRepository } from "./user-memory.repository";
+import { UserMemoryType } from "./user-memory.schema";
 
 export class UserMemoryService {
-  constructor(private conversationService: ConversationService) {}
+  constructor(
+    private conversationService: ConversationService,
+    private assistantService: AssistantService,
+  ) {}
+
+  private repository = new UserMemoryRepository();
 
   async maybeExtractMemoryData(userId: string, conversationId: string) {
     try {
@@ -17,16 +26,14 @@ export class UserMemoryService {
 
       // determine messages eligible for memory extraction
       const totalMessages = conversation.total;
-      const extractedMessageCount = conversation.memoryExtractedCount
+      const extractedMessageCount = conversation.memoryExtractedCount;
+      const { eligibleMessageCount, batchSize } = calculateEligibleBatch(
+        totalMessages,
+        extractedMessageCount,
+      );
 
-      const eligibleMessageCount =
-        totalMessages -
-        extractedMessageCount -
-        CONTEXT_CONFIG.RECENT_WINDOW_SIZE;
-
-      const batchSize = Math.min(
-        eligibleMessageCount,
-        CONTEXT_CONFIG.MAXIMUM_BATCH_SIZE,
+      console.log(
+        `[memory extraction] eligibleMessageCount: ${eligibleMessageCount}, batchSize: ${batchSize}`,
       );
 
       // skip memory extraction if not enough eligible messages
@@ -35,7 +42,7 @@ export class UserMemoryService {
       }
 
       // extract messages for memory extraction by index range
-      const messagesToSummarise =
+      const messagesToExtract =
         await this.conversationService.getMessagesByIndexRange(
           userId,
           conversationId,
@@ -43,15 +50,30 @@ export class UserMemoryService {
           extractedMessageCount + batchSize,
         );
 
-      if (messagesToSummarise.length === 0) {
+      if (messagesToExtract.length === 0) {
         return;
       }
 
       console.log(
-        `[memory extraction] messages to extract: ${messagesToSummarise.length}`,
+        `[memory extraction] messages to extract: ${messagesToExtract.length}`,
       );
 
+      const existingMemories =
+        await this.repository.retreiveUserMemoryData(userId);
+
+      const modelOperations = await this.assistantService.extractUserMemories(
+        existingMemories,
+        messagesToExtract,
+      );
+
+      console.log(`[memory extraction] model operations:`, modelOperations);
+
       // request extraction from model
-    } catch (error) {}
+    } catch (error) {
+      console.error(
+        "[memory extraction] failed to extract memory data:",
+        error,
+      );
+    }
   }
 }

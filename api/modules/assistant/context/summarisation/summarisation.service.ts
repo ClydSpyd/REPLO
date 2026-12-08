@@ -2,6 +2,7 @@ import { ConversationService } from "../../../conversation/conversation.service"
 import { AssistantService } from "../../assistant.service";
 import { CONTEXT_CONFIG } from "../context.config";
 import { mapConversationMessages } from "../conversation-message-mapper";
+import { calculateEligibleBatch } from "../eligible-batch-calculator";
 
 export class SummarisationService {
   constructor(
@@ -11,29 +12,23 @@ export class SummarisationService {
 
   async maybeSummarise(userId: string, conversationId: string) {
     try {
-      // retrieve existing summary
-      const conversation = await this.conversationService.getContextMetadata(
+      // retrieve existing meta context
+      const metaContext = await this.conversationService.getContextMetadata(
         userId,
         conversationId,
       );
-      if (!conversation) {
+      if (!metaContext) {
         return;
       }
 
       // determine messages eligible for summarisation
-      const totalMessages = conversation.total;
-      const summarisedMessageCount = conversation.summarisedMessageCount;
-      
-      const eligibleMessageCount =
-        totalMessages -
-        summarisedMessageCount -
-        CONTEXT_CONFIG.RECENT_WINDOW_SIZE;
-
-      const batchSize = Math.min(
-        eligibleMessageCount,
-        CONTEXT_CONFIG.MAXIMUM_BATCH_SIZE,
+      const totalMessages = metaContext.total;
+      const summarisedMessageCount = metaContext.summarisedMessageCount;
+      const { eligibleMessageCount, batchSize } = calculateEligibleBatch(
+        totalMessages,
+        summarisedMessageCount,
       );
-      
+
       // skip summarisation if not enough eligible messages
       if (eligibleMessageCount < CONTEXT_CONFIG.SUMMARY_BATCH_SIZE) {
         return;
@@ -58,7 +53,7 @@ export class SummarisationService {
 
       // generate updated summary using assistant service
       const updatedSummary = await this.assistantService.summariseConversation(
-        conversation.summary,
+        metaContext.summary,
         mapConversationMessages(messagesToSummarise),
       );
 
@@ -81,7 +76,7 @@ export class SummarisationService {
         newCheckpoint: summarisedMessageCount + messagesToSummarise.length,
       });
     } catch (error) {
-      console.error("[summarisation] failed to summarise conversation:", error);
+      console.error("[summarisation] failed to summarise metaContext:", error);
     }
   }
 }

@@ -4,6 +4,7 @@ import { AssistantService } from "./assistant.service";
 import { buildContext } from "./context/context-builder";
 import { mapConversationMessages } from "./context/conversation-message-mapper";
 import { SummarisationService } from "./context/summarisation/summarisation.service";
+import { UserMemoryService } from "./context/user-memory/user-memory.service";
 
 const SYSTEM_PROMPT = `You are Coach, a friendly fitness assistant built into the REPLO workout-tracking app.
 Give practical, general fitness and training guidance. Keep answers concise.
@@ -20,6 +21,7 @@ export class AssistantOrchestrator {
     private conversationService: ConversationService,
     private assistantService: AssistantService,
     private summarisationService: SummarisationService,
+    private userMemoryService: UserMemoryService
   ) {}
 
   async handleIncomingMessage(
@@ -35,6 +37,10 @@ export class AssistantOrchestrator {
 
     // check if summarisation + memory extraction is required, execute if so
     await this.summarisationService.maybeSummarise(userId, conversationId);
+
+    // non-blocking async operation for memory extraction
+    // this operation can take some time so we fire-and-forget it
+    this.userMemoryService.maybeExtractMemoryData(userId, conversationId);
 
     // retreive unsummarised messages, summary and memory data
     const { summary, total, summarisedMessageCount } =

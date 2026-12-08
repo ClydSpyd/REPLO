@@ -15,6 +15,7 @@ import { ConversationService } from "../conversation/conversation.service";
 import { AuthenticatedRequest } from "../../types/auth";
 import { AssistantOrchestrator } from "./assistant.orchestrator";
 import { SummarisationService } from "./context/summarisation/summarisation.service";
+import { UserMemoryService } from "./context/user-memory/user-memory.service";
 
 const assistantService = new AssistantService();
 const conversationService = new ConversationService();
@@ -24,10 +25,16 @@ const summarisationService = new SummarisationService(
   assistantService,
 );
 
+const userMemoryService = new UserMemoryService(
+  conversationService,
+  assistantService,
+);
+
 const orchestrator = new AssistantOrchestrator(
   conversationService,
   assistantService,
   summarisationService,
+  userMemoryService
 );
 
 export async function chat(req: Request, res: Response) {
