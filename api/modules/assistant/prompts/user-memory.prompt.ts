@@ -1,5 +1,5 @@
 import { ChatMessage } from "../context/context.types";
-import { UserMemoryType } from "../context/user-memory/user-memory.schema";
+import { UserMemoryType } from "../context/user-memory/user-memory.types";
 
 export const USER_MEMORY_EXTRACTION_PROMPT = `
 You are a user memory extraction engine for REPLO,
@@ -115,6 +115,10 @@ REMOVE:
 }
 
 Return an empty "operations" array if no memory changes are necessary.
+
+Do not return existing memories as operations unless they are being updated or removed. Do not include operations for memories that have not changed.
+
+Do not invent new memory IDs or fabricate memory content.
 `;
 
 export function buildUserMemoryPrompt(

@@ -4,6 +4,7 @@ import { AssistantService } from "./assistant.service";
 import { buildContext } from "./context/context-builder";
 import { mapConversationMessages } from "./context/conversation-message-mapper";
 import { SummarisationService } from "./context/summarisation/summarisation.service";
+import { UserMemoryRepository } from "./context/user-memory/user-memory.repository";
 import { UserMemoryService } from "./context/user-memory/user-memory.service";
 
 const SYSTEM_PROMPT = `You are Coach, a friendly fitness assistant built into the REPLO workout-tracking app.
@@ -24,6 +25,9 @@ export class AssistantOrchestrator {
     private userMemoryService: UserMemoryService
   ) {}
 
+
+    private memoryRepository = new UserMemoryRepository();
+
   async handleIncomingMessage(
     message: string,
     userId: string,
@@ -38,9 +42,17 @@ export class AssistantOrchestrator {
     // check if summarisation + memory extraction is required, execute if so
     await this.summarisationService.maybeSummarise(userId, conversationId);
 
+    // retrieve existing user memories
+    const existingMemories =
+      (await this.memoryRepository.retreiveUserMemoryData(userId)) ?? [];
+
     // non-blocking async operation for memory extraction
     // this operation can take some time so we fire-and-forget it
-    void this.userMemoryService.maybeExtractMemoryData(userId, conversationId);
+    void this.userMemoryService.maybeExtractMemoryData(
+      userId,
+      conversationId,
+      existingMemories,
+    );
 
     // retreive unsummarised messages, summary and memory data
     const { summary, total, summarisedMessageCount } =
@@ -56,7 +68,7 @@ export class AssistantOrchestrator {
     // build ChatModelContext payload
     const modelContext = buildContext({
       systemInstructions: [SYSTEM_PROMPT],
-      userMemory: [],
+      userMemory: existingMemories.map((memory) => memory.content),
       recentMessages: mapConversationMessages(messages),
       summary,
     });

@@ -30,12 +30,6 @@ const MemoryResponseSchema = z.object({
   operations: z.array(MemorySchema),
 });
 
-export type UserMemoryType = {
-  memoryId: string;
-  category: "Durable" | "Evolving" | "Historical";
-  content: string;
-}
-
 export {
   MemorySchema,
   MemoryResponseSchema,

@@ -8,6 +8,7 @@ export class SummarisationService {
   constructor(
     private conversationService: ConversationService,
     private assistantService: AssistantService,
+    private contextBatchService: ContextBatchService,
   ) {}
 
   async maybeSummarise(userId: string, conversationId: string) {
@@ -21,27 +22,20 @@ export class SummarisationService {
         return;
       }
 
-      const contextBatchService = new ContextBatchService(
-        this.conversationService,
-      );
+      const messagesToSummarise =
+        await this.contextBatchService.getEligibleBatch(
+          userId,
+          conversationId,
+          metaContext.total,
+          metaContext.summarisedMessageCount,
+          CONTEXT_CONFIG.MAXIMUM_BATCH_SIZE,
+        );
 
-      const messagesToSummarise = await contextBatchService.getEligibleBatch(
-        userId,
-        conversationId,
-        metaContext.total,
-        metaContext.summarisedMessageCount,
-        CONTEXT_CONFIG.SUMMARY_BATCH_SIZE,
-      );
-
+        console.log(`[summarisation] ${messagesToSummarise}`);
       // skip summarisation if not enough eligible messages
-      if (messagesToSummarise.length === 0) {
+      if (messagesToSummarise?.length === 0) {
         return;
       }
-
-      console.log(
-        `[summarisation] messages to summarise: ${messagesToSummarise.length}`,
-      );
-
       // generate updated summary using assistant service
       const updatedSummary = await this.assistantService.summariseConversation(
         metaContext.summary,
@@ -67,7 +61,6 @@ export class SummarisationService {
         newCheckpoint:
           metaContext.summarisedMessageCount + messagesToSummarise.length,
       });
-      
     } catch (error) {
       console.error("[summarisation] failed to summarise metaContext:", error);
     }

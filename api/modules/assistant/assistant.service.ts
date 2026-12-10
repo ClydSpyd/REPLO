@@ -3,8 +3,8 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import {
   MemoryResponseSchema,
   MemoryOperation,
-  UserMemoryType,
 } from "./context/user-memory/user-memory.schema";
+import { UserMemoryType } from "./context/user-memory/user-memory.types";
 
 import { CONTEXT_CONFIG } from "./context/context.config";
 import {

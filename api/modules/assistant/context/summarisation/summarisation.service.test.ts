@@ -1,12 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SummarisationService } from "./summarisation.service";
 import { ConversationService } from "../../../conversation/conversation.service";
+import { ContextBatchService } from "../eligible-batch-calculator";
 import { AssistantService } from "../../assistant.service";
 import { CONTEXT_CONFIG } from "../context.config";
 import { ConversationMessage } from "../../../conversation/conversation.types";
 
 vi.mock("../../../conversation/conversation.service");
 vi.mock("../../assistant.service");
+vi.mock("../eligible-batch-calculator");
 
 const USER_ID = "user-123";
 const CONVERSATION_ID = "conversation-123";
@@ -23,15 +25,18 @@ describe("SummarisationService", () => {
   let summarisationService: SummarisationService;
   let conversationService: ConversationService;
   let assistantService: AssistantService;
+  let contextBatchService: ContextBatchService;
 
   beforeEach(() => {
     vi.resetAllMocks();
 
     conversationService = new ConversationService();
     assistantService = new AssistantService();
+    contextBatchService = new ContextBatchService(conversationService);
     summarisationService = new SummarisationService(
       conversationService,
       assistantService,
+      contextBatchService,
     );
 
     vi.mocked(assistantService.summariseConversation).mockResolvedValue(
@@ -46,8 +51,12 @@ describe("SummarisationService", () => {
       total: 25,
       summary: PREVIOUS_SUMMARY,
       summarisedMessageCount: 5,
-      memoryExtractedCount:5
+      memoryExtractedCount: 5,
     });
+
+    vi.mocked(contextBatchService.getEligibleBatch).mockResolvedValue(
+      MOCK_MESSAGES,
+    );
   });
 
   it("Retrieves conversation metadata", async () => {
@@ -58,13 +67,8 @@ describe("SummarisationService", () => {
     );
   });
 
-  it("does not summarise below threshold", async () => {
-    vi.mocked(conversationService.getContextMetadata).mockResolvedValue({
-      total: 24,
-      summary: PREVIOUS_SUMMARY,
-      summarisedMessageCount: 5,
-      memoryExtractedCount:5,
-    });
+  it("does not summarise when no eligible batch", async () => {
+    vi.mocked(contextBatchService.getEligibleBatch).mockResolvedValue([]);
 
     await summarisationService.maybeSummarise(USER_ID, CONVERSATION_ID);
     expect(assistantService.summariseConversation).not.toHaveBeenCalled();
@@ -76,7 +80,7 @@ describe("SummarisationService", () => {
     expect(assistantService.summariseConversation).toHaveBeenCalled();
   });
 
-  it("caps retrieval at maximum batch size", async () => {
+  it("passes maximum batch size to the batch calculator", async () => {
     vi.mocked(conversationService.getContextMetadata).mockResolvedValue({
       total: 100,
       summary: PREVIOUS_SUMMARY,
@@ -85,20 +89,19 @@ describe("SummarisationService", () => {
     });
 
     await summarisationService.maybeSummarise(USER_ID, CONVERSATION_ID);
-    expect(conversationService.getMessagesByIndexRange).toHaveBeenCalledWith(
+    expect(contextBatchService.getEligibleBatch).toHaveBeenCalledWith(
       USER_ID,
       CONVERSATION_ID,
+      100,
       5,
-      5 + CONTEXT_CONFIG.MAXIMUM_BATCH_SIZE,
+      CONTEXT_CONFIG.MAXIMUM_BATCH_SIZE,
     );
   });
 
   it("does not call model when no messages returned", async () => {
-    vi.mocked(conversationService.getMessagesByIndexRange).mockResolvedValue(
-      [],
-    );
+    vi.mocked(contextBatchService.getEligibleBatch).mockResolvedValue([]);
     await summarisationService.maybeSummarise(USER_ID, CONVERSATION_ID);
-    expect(conversationService.getMessagesByIndexRange).toHaveBeenCalled();
+    expect(contextBatchService.getEligibleBatch).toHaveBeenCalled();
     expect(assistantService.summariseConversation).not.toHaveBeenCalled();
     expect(conversationService.updateSummary).not.toHaveBeenCalled();
   });

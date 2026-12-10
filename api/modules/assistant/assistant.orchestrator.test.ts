@@ -5,11 +5,15 @@ import { AssistantService } from "./assistant.service";
 import { RoutineProposal } from "./tools";
 import { SummarisationService } from "./context/summarisation/summarisation.service";
 import { UserMemoryService } from "./context/user-memory/user-memory.service";
+import { ContextBatchService } from "./context/eligible-batch-calculator";
+import { UserMemoryRepository } from "./context/user-memory/user-memory.repository";
 
 vi.mock("../conversation/conversation.service");
 vi.mock("./assistant.service");
 vi.mock("./context/summarisation/summarisation.service");
 vi.mock("./context/user-memory/user-memory.service");
+vi.mock("./context/eligible-batch-calculator");
+vi.mock("./context/user-memory/user-memory.repository") ;
 
 describe("AssistantOrchestrator", () => {
   let conversationService!: ConversationService;
@@ -17,19 +21,24 @@ describe("AssistantOrchestrator", () => {
   let summarisationService!: SummarisationService;
   let orchestrator!: AssistantOrchestrator;
   let userMemoryService!: UserMemoryService;
+  let contextBatchService!: ContextBatchService;
 
   beforeEach(() => {
     vi.resetAllMocks();
 
     conversationService = new ConversationService();
     assistantService = new AssistantService();
+    contextBatchService = new ContextBatchService(conversationService);
+
     summarisationService = new SummarisationService(
       conversationService,
       assistantService,
+      contextBatchService,
     );
     userMemoryService = new UserMemoryService(
       conversationService,
       assistantService,
+      contextBatchService,
     );
 
     orchestrator = new AssistantOrchestrator(
@@ -53,7 +62,7 @@ describe("AssistantOrchestrator", () => {
       total: 5,
       summary: "The user prefers strength training.",
       summarisedMessageCount: 2,
-      memoryExtractedCount:2
+      memoryExtractedCount: 2,
     });
 
     vi.mocked(conversationService.appendProposal).mockResolvedValueOnce(
@@ -66,6 +75,10 @@ describe("AssistantOrchestrator", () => {
         content: "Build me a workout routine",
       },
     ]);
+
+    vi.mocked(
+      UserMemoryRepository.prototype.retreiveUserMemoryData,
+    ).mockResolvedValue([]);
   });
 
   it("persists the user message before retrieving context", async () => {
@@ -275,11 +288,11 @@ describe("AssistantOrchestrator", () => {
     const appendOrder = vi.mocked(conversationService.appendUserMessage).mock
       .invocationCallOrder[0];
 
-    const summarisationOrder = vi.mocked(summarisationService.maybeSummarise).mock
-      .invocationCallOrder[0];
+    const summarisationOrder = vi.mocked(summarisationService.maybeSummarise)
+      .mock.invocationCallOrder[0];
 
-    const retrievalOrder = vi.mocked(conversationService.getContextMetadata).mock
-      .invocationCallOrder[0];
+    const retrievalOrder = vi.mocked(conversationService.getContextMetadata)
+      .mock.invocationCallOrder[0];
 
     expect(appendOrder).toBeLessThan(summarisationOrder);
     expect(summarisationOrder).toBeLessThan(retrievalOrder);
