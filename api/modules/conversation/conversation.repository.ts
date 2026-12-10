@@ -195,6 +195,7 @@ export class ConversationRepository {
     userId: string,
     conversationId: string,
     memoryExtractedCount: number,
+    session: mongoose.ClientSession,
   ): Promise<void> {
     const result = await ConversationModel.updateOne(
       ownedBy(userId, conversationId),
@@ -203,6 +204,7 @@ export class ConversationRepository {
           memoryExtractedCount,
         },
       },
+      { session },
     );
 
     if (result.matchedCount === 0) {

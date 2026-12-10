@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import { UserMemoryData } from "./user-memory.model";
 import { UserMemoryType, MemoryCategory } from "./user-memory.types";
 import { MemoryOperation } from "./user-memory.schema";
@@ -59,9 +60,10 @@ export class UserMemoryRepository {
     userId: string,
     conversationId: string,
     ops: MemoryOperation[],
+    session: mongoose.ClientSession,
   ) {
     const doc =
-      (await UserMemoryData.findOne({ userId })) ??
+      (await UserMemoryData.findOne({ userId }).session(session)) ??
       new UserMemoryData({ userId, entries: [] });
 
     for (const op of ops) {
@@ -84,6 +86,6 @@ export class UserMemoryRepository {
       }
     }
 
-    await doc.save();
+    await doc.save({ session });
   }
 }

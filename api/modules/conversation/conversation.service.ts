@@ -1,4 +1,5 @@
 import { randomUUID } from "crypto";
+import mongoose from "mongoose";
 import { ConversationRepository } from "./conversation.repository";
 import {
   ConversationMessage,
@@ -169,11 +170,13 @@ export class ConversationService {
     userId: string,
     conversationId: string,
     memoryExtractedCount: number,
+    session: mongoose.ClientSession,
   ): Promise<void> {
     await this.repository.updateMemoryExtractedCount(
       userId,
       conversationId,
       memoryExtractedCount,
+      session,
     );
   }
 }

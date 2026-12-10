@@ -5,6 +5,7 @@ import { ContextBatchService } from "../eligible-batch-calculator";
 import { UserMemoryRepository } from "./user-memory.repository";
 import { validateMemoryOperations } from "./validate-memory-operations";
 import type { UserMemoryType } from "./user-memory.types";
+import mongoose from "mongoose";
 
 export class UserMemoryService {
   constructor(
@@ -14,12 +15,15 @@ export class UserMemoryService {
   ) {}
 
   private repository = new UserMemoryRepository();
-
+  private inFlight = new Set<string>();
   async maybeExtractMemoryData(
     userId: string,
     conversationId: string,
     existingMemories: UserMemoryType[],
   ) {
+    const key = `${userId}:${conversationId}`;
+    if (this.inFlight.has(key)) return; // another run owns this batch
+    this.inFlight.add(key);
     try {
       // retrieve existing summary
       const conversation = await this.conversationService.getContextMetadata(
@@ -61,17 +65,26 @@ export class UserMemoryService {
         return;
       }
 
-      await this.repository.applyOperations(
-        userId,
-        conversationId,
-        modelOperations,
-      );
+      const session = await mongoose.startSession();
+      try {
+        await session.withTransaction(async () => {
+          await this.repository.applyOperations(
+            userId,
+            conversationId,
+            modelOperations,
+            session,
+          );
 
-      await this.conversationService.updateMemoryExtractedCount(
-        userId,
-        conversationId,
-        conversation.memoryExtractedCount + messagesToExtract.length,
-      );
+          await this.conversationService.updateMemoryExtractedCount(
+            userId,
+            conversationId,
+            conversation.memoryExtractedCount + messagesToExtract.length,
+            session,
+          );
+        });
+      } finally {
+        await session.endSession();
+      }
 
       console.log(`[memory extraction] applied model operations`, {
         conversationId,
@@ -85,6 +98,8 @@ export class UserMemoryService {
         "[memory extraction] failed to extract memory data:",
         error,
       );
+    } finally {
+      this.inFlight.delete(key);
     }
   }
 }
