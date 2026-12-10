@@ -22,11 +22,10 @@ export class AssistantOrchestrator {
     private conversationService: ConversationService,
     private assistantService: AssistantService,
     private summarisationService: SummarisationService,
-    private userMemoryService: UserMemoryService
+    private userMemoryService: UserMemoryService,
   ) {}
 
-
-    private memoryRepository = new UserMemoryRepository();
+  private memoryRepository = new UserMemoryRepository();
 
   async handleIncomingMessage(
     message: string,
@@ -42,17 +41,9 @@ export class AssistantOrchestrator {
     // check if summarisation + memory extraction is required, execute if so
     await this.summarisationService.maybeSummarise(userId, conversationId);
 
-    // retrieve existing user memories
-    const existingMemories =
-      (await this.memoryRepository.retreiveUserMemoryData(userId)) ?? [];
-
     // non-blocking async operation for memory extraction
     // this operation can take some time so we fire-and-forget it
-    void this.userMemoryService.maybeExtractMemoryData(
-      userId,
-      conversationId,
-      existingMemories,
-    );
+    void this.userMemoryService.maybeExtractMemoryData(userId, conversationId);
 
     // retreive unsummarised messages, summary and memory data
     const { summary, total, summarisedMessageCount } =
@@ -64,6 +55,10 @@ export class AssistantOrchestrator {
       summarisedMessageCount,
       total,
     );
+
+    // retrieve existing user memories
+    const existingMemories =
+      (await this.memoryRepository.retreiveUserMemoryData(userId)) ?? [];
 
     // build ChatModelContext payload
     const modelContext = buildContext({

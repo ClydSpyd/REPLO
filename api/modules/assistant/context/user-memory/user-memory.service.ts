@@ -16,12 +16,8 @@ export class UserMemoryService {
 
   private repository = new UserMemoryRepository();
   private inFlight = new Set<string>();
-  async maybeExtractMemoryData(
-    userId: string,
-    conversationId: string,
-    existingMemories: UserMemoryType[],
-  ) {
-    const key = `${userId}:${conversationId}`;
+  async maybeExtractMemoryData(userId: string, conversationId: string) {
+    const key = userId;
     if (this.inFlight.has(key)) return; // another run owns this batch
     this.inFlight.add(key);
     try {
@@ -46,6 +42,9 @@ export class UserMemoryService {
       if (messagesToExtract.length === 0) {
         return;
       }
+
+      const existingMemories =
+        (await this.repository.retreiveUserMemoryData(userId)) ?? [];
 
       console.log(`[memory extraction]`, {
         messagesToExtract: messagesToExtract.length,
