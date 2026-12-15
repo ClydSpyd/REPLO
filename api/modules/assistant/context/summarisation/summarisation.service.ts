@@ -1,6 +1,6 @@
 import { ConversationService } from "../../../conversation/conversation.service";
 import { AssistantService } from "../../assistant.service";
-import { ContextBatchService } from "../eligible-batch-calculator";
+import { ContextBatchService } from "../context-batch.service";
 import { CONTEXT_CONFIG } from "../context.config";
 import { mapConversationMessages } from "../conversation-message-mapper";
 

@@ -5,15 +5,15 @@ import { AssistantService } from "./assistant.service";
 import { RoutineProposal } from "./tools";
 import { SummarisationService } from "./context/summarisation/summarisation.service";
 import { UserMemoryService } from "./context/user-memory/user-memory.service";
-import { ContextBatchService } from "./context/eligible-batch-calculator";
+import { ContextBatchService } from "./context/context-batch.service";
 import { UserMemoryRepository } from "./context/user-memory/user-memory.repository";
 
 vi.mock("../conversation/conversation.service");
 vi.mock("./assistant.service");
 vi.mock("./context/summarisation/summarisation.service");
 vi.mock("./context/user-memory/user-memory.service");
-vi.mock("./context/eligible-batch-calculator");
-vi.mock("./context/user-memory/user-memory.repository") ;
+vi.mock("./context/context-batch.service");
+vi.mock("./context/user-memory/user-memory.repository");
 
 describe("AssistantOrchestrator", () => {
   let conversationService!: ConversationService;

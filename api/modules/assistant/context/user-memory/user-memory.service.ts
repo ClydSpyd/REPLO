@@ -1,10 +1,9 @@
 import { ConversationService } from "../../../conversation/conversation.service";
 import { AssistantService } from "../../assistant.service";
 import { CONTEXT_CONFIG } from "../context.config";
-import { ContextBatchService } from "../eligible-batch-calculator";
+import { ContextBatchService } from "../context-batch.service";
 import { UserMemoryRepository } from "./user-memory.repository";
 import { validateMemoryOperations } from "./validate-memory-operations";
-import type { UserMemoryType } from "./user-memory.types";
 import mongoose from "mongoose";
 
 export class UserMemoryService {
@@ -12,10 +11,11 @@ export class UserMemoryService {
     private conversationService: ConversationService,
     private assistantService: AssistantService,
     private contextBatchService: ContextBatchService,
+    private userMemoryRepository: UserMemoryRepository,
   ) {}
 
-  private repository = new UserMemoryRepository();
   private inFlight = new Set<string>();
+
   async maybeExtractMemoryData(userId: string, conversationId: string) {
     const key = userId;
     if (this.inFlight.has(key)) return; // another run owns this batch
@@ -42,9 +42,10 @@ export class UserMemoryService {
       if (messagesToExtract.length === 0) {
         return;
       }
+      console.log(`[ø]`, messagesToExtract);
 
       const existingMemories =
-        (await this.repository.retreiveUserMemoryData(userId)) ?? [];
+        await this.userMemoryRepository.retreiveUserMemoryData(userId);
 
       console.log(`[memory extraction]`, {
         messagesToExtract: messagesToExtract.length,
@@ -57,22 +58,29 @@ export class UserMemoryService {
         messagesToExtract,
       );
 
-      console.log(`[memory extraction] model operations:`, modelOperations);
+      console.log(`[memory extraction] model operations:`, {
+        modelOperations,
+        existingMemories,
+      });
 
       if (!validateMemoryOperations(existingMemories, modelOperations)) {
         console.log(`[memory extraction] one or more model operations invalid`);
         return;
       }
 
+      console.log(`[øø] applying model operations`, modelOperations);
+
       const session = await mongoose.startSession();
       try {
         await session.withTransaction(async () => {
-          await this.repository.applyOperations(
-            userId,
-            conversationId,
-            modelOperations,
-            session,
-          );
+          if (modelOperations.length > 0) {
+            await this.userMemoryRepository.applyOperations(
+              userId,
+              conversationId,
+              modelOperations,
+              session,
+            );
+          }
 
           await this.conversationService.updateMemoryExtractedCount(
             userId,

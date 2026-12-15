@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SummarisationService } from "./summarisation.service";
 import { ConversationService } from "../../../conversation/conversation.service";
-import { ContextBatchService } from "../eligible-batch-calculator";
+import { ContextBatchService } from "../context-batch.service";
 import { AssistantService } from "../../assistant.service";
 import { CONTEXT_CONFIG } from "../context.config";
 import { ConversationMessage } from "../../../conversation/conversation.types";
 
 vi.mock("../../../conversation/conversation.service");
 vi.mock("../../assistant.service");
-vi.mock("../eligible-batch-calculator");
+vi.mock("../context-batch.service");
 
 const USER_ID = "user-123";
 const CONVERSATION_ID = "conversation-123";

@@ -16,10 +16,12 @@ import { AuthenticatedRequest } from "../../types/auth";
 import { AssistantOrchestrator } from "./assistant.orchestrator";
 import { SummarisationService } from "./context/summarisation/summarisation.service";
 import { UserMemoryService } from "./context/user-memory/user-memory.service";
-import { ContextBatchService } from "./context/eligible-batch-calculator";
+import { ContextBatchService } from "./context/context-batch.service";
+import { UserMemoryRepository } from "./context/user-memory/user-memory.repository";
 
 const assistantService = new AssistantService();
 const conversationService = new ConversationService();
+const userMemoryRepository = new UserMemoryRepository();;
 
 const contextBatchService = new ContextBatchService(conversationService);
 
@@ -33,6 +35,7 @@ const userMemoryService = new UserMemoryService(
   conversationService,
   assistantService,
   contextBatchService,
+  userMemoryRepository
 );
 
 const orchestrator = new AssistantOrchestrator(

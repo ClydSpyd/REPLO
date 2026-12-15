@@ -1,9 +1,9 @@
 // Rule	                                                                    Applies to
 // Content must not be empty or whitespace	                                ADD, UPDATE
-// Content must respect a reasonable length limit	                        ADD, UPDATE
+// Content must respect a reasonable length limit	                          ADD, UPDATE
 // Referenced memory must exist in the user's memory collection             UPDATE, REMOVE
-// Multiple operations must not conflict over the same memory ID	        UPDATE, REMOVE
-// New IDs and provenance must be assigned by the application	            ADD
+// Multiple operations must not conflict over the same memory ID	          UPDATE, REMOVE
+// New IDs and provenance must be assigned by the application	              ADD
 // Resulting memory collection must respect storage limits	Entire batch    Entire batch
 
 import { MemoryOperation } from "./user-memory.schema";
