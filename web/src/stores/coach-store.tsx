@@ -7,32 +7,6 @@ import {
 } from '../api/assistant';
 import { conversationMethods } from '../api/conversation';
 
-/**
- * Flatten the conversation into plain text turns for the LLM. Proposal turns
- * carry no text (`content: ''`), so replace them with a short synthetic line —
- * this keeps the model aware of what it proposed AND avoids sending
- * empty-content messages, which the API rejects.
- */
-function toHistory(messages: CoachMessage[]): CoachMessage[] {
-  return messages
-    .map((m) => {
-      if (m.proposal) {
-        const note =
-          m.status === 'accepted'
-            ? 'accepted'
-            : m.status === 'dismissed'
-              ? 'dismissed'
-              : 'awaiting the user';
-        return {
-          role: 'assistant' as const,
-          content: `(proposed routine "${m.proposal.name}" — ${note})`,
-        };
-      }
-      return { role: m.role, content: m.content };
-    })
-    .filter((m) => m.content.trim() !== '');
-}
-
 interface CoachStore {
   /** Whether the drawer is showing. Global so it survives navigation. */
   isOpen: boolean;
@@ -122,10 +96,6 @@ export const useCoachStore = create<CoachStore>((set, get) => ({
 
     const userMessage: CoachMessage = { role: 'user', content: trimmed };
 
-    // The payload is the history plus this turn (flattened to text turns), but
-    // NOT the empty assistant placeholder we add to the UI below.
-    const history = toHistory([...get().messages, userMessage]);
-
     set((state) => ({
       messages: [...state.messages, userMessage, { role: 'assistant', content: '' }],
       isStreaming: true,
@@ -166,7 +136,7 @@ export const useCoachStore = create<CoachStore>((set, get) => ({
         return { messages };
       });
 
-    await streamChat(history, {
+    await streamChat(userMessage, {
       onToken: appendToLast,
       onProposal: addProposal,
       onDone: () => set({ isStreaming: false }),
@@ -176,7 +146,11 @@ export const useCoachStore = create<CoachStore>((set, get) => ({
           // Drop the placeholder if nothing (text or card) streamed before the failure.
           const messages = state.messages.slice();
           const last = messages[messages.length - 1];
-          if (last?.role === 'assistant' && last.content === '' && !last.proposal) {
+          if (
+            last?.role === 'assistant' &&
+            last.content === '' &&
+            !last.proposal
+          ) {
             messages.pop();
           }
           return { messages, isStreaming: false };
