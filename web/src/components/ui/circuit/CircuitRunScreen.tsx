@@ -21,6 +21,27 @@ export default function CircuitRunScreen({
   const isWork = phase === 'work';
   const isFinalRound = round >= rounds;
 
+  // Combined work+rest fraction of the current round, for
+  // CircuitProgressBar's currentRoundProgress contract — not engine.progress,
+  // which only tracks the current phase and would reset to 0 at the
+  // work->rest boundary within the same round.
+  const currentRoundProgress = (() => {
+    const workMs = workSec * 1000;
+    const restMs = restSec * 1000;
+    if (isWork) {
+      const elapsedInRoundMs = workMs - displayMs;
+      const roundTotalMs = isFinalRound ? workMs : workMs + restMs;
+      return roundTotalMs > 0
+        ? Math.min(1, Math.max(0, elapsedInRoundMs / roundTotalMs))
+        : 0;
+    }
+    const elapsedInRoundMs = workMs + (restMs - displayMs);
+    const roundTotalMs = workMs + restMs;
+    return roundTotalMs > 0
+      ? Math.min(1, Math.max(0, elapsedInRoundMs / roundTotalMs))
+      : 0;
+  })();
+
   const nextLabel = isWork
     ? isFinalRound
       ? 'NEXT · COMPLETE'
@@ -77,7 +98,7 @@ export default function CircuitRunScreen({
           <CircuitProgressBar
             rounds={rounds}
             currentRound={round}
-            currentRoundProgress={progress}
+            currentRoundProgress={currentRoundProgress}
             phase={phase}
           />
         </div>
