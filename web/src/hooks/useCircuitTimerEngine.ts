@@ -200,6 +200,7 @@ export function useCircuitTimerEngine({
   }, [isRunning]);
 
   const again = useCallback(() => {
+    if (phase !== 'complete') return;
     const nowMs = Date.now();
     anchorRef.current = nowMs + configRef.current.workSec * 1000;
     frozenRemainingMsRef.current = 0;
@@ -207,7 +208,7 @@ export function useCircuitTimerEngine({
     setRound(1);
     setNow(nowMs);
     setIsRunning(true);
-  }, []);
+  }, [phase]);
 
   const reset = useCallback(() => {
     anchorRef.current = null;
@@ -217,43 +218,71 @@ export function useCircuitTimerEngine({
     setRound(1);
   }, []);
 
-  const setRounds = useCallback((n: number) => {
-    setRoundsState(clampCircuitRounds(n));
-  }, []);
+  // Config-editing actions only ever apply during setup — matching the
+  // engine's own isLocked semantics (phase !== 'setup') as defense-in-depth,
+  // rather than relying solely on the UI disabling these controls.
+  const setRounds = useCallback(
+    (n: number) => {
+      if (phase !== 'setup') return;
+      setRoundsState(clampCircuitRounds(n));
+    },
+    [phase],
+  );
 
-  const setWorkSec = useCallback((n: number) => {
-    setWorkSecState(clampCircuitSeconds(n));
-  }, []);
+  const setWorkSec = useCallback(
+    (n: number) => {
+      if (phase !== 'setup') return;
+      setWorkSecState(clampCircuitSeconds(n));
+    },
+    [phase],
+  );
 
-  const setRestSec = useCallback((n: number) => {
-    setRestSecState(clampCircuitSeconds(n));
-  }, []);
+  const setRestSec = useCallback(
+    (n: number) => {
+      if (phase !== 'setup') return;
+      setRestSecState(clampCircuitSeconds(n));
+    },
+    [phase],
+  );
 
-  const adjustRounds = useCallback((deltaSteps: number) => {
-    setRoundsState((prev) => clampCircuitRounds(prev + deltaSteps));
-  }, []);
+  const adjustRounds = useCallback(
+    (deltaSteps: number) => {
+      if (phase !== 'setup') return;
+      setRoundsState((prev) => clampCircuitRounds(prev + deltaSteps));
+    },
+    [phase],
+  );
 
-  const adjustWorkSec = useCallback((deltaSteps: number) => {
-    setWorkSecState((prev) =>
-      clampCircuitSeconds(prev + deltaSteps * CIRCUIT_SEC_STEP),
-    );
-  }, []);
+  const adjustWorkSec = useCallback(
+    (deltaSteps: number) => {
+      if (phase !== 'setup') return;
+      setWorkSecState((prev) =>
+        clampCircuitSeconds(prev + deltaSteps * CIRCUIT_SEC_STEP),
+      );
+    },
+    [phase],
+  );
 
-  const adjustRestSec = useCallback((deltaSteps: number) => {
-    setRestSecState((prev) =>
-      clampCircuitSeconds(prev + deltaSteps * CIRCUIT_SEC_STEP),
-    );
-  }, []);
+  const adjustRestSec = useCallback(
+    (deltaSteps: number) => {
+      if (phase !== 'setup') return;
+      setRestSecState((prev) =>
+        clampCircuitSeconds(prev + deltaSteps * CIRCUIT_SEC_STEP),
+      );
+    },
+    [phase],
+  );
 
   const selectPreset = useCallback(
     (index: number) => {
+      if (phase !== 'setup') return;
       const preset = presets[index];
       if (!preset) return;
       setRoundsState(preset.rounds);
       setWorkSecState(preset.workSec);
       setRestSecState(preset.restSec);
     },
-    [presets],
+    [phase, presets],
   );
 
   const adjustPreset = useCallback(
@@ -262,6 +291,7 @@ export function useCircuitTimerEngine({
       field: 'rounds' | 'workSec' | 'restSec',
       deltaSteps: number,
     ) => {
+      if (phase !== 'setup') return;
       setPresets((prev) =>
         prev.map((p, i) => {
           if (i !== index) return p;
@@ -277,7 +307,7 @@ export function useCircuitTimerEngine({
         }),
       );
     },
-    [],
+    [phase],
   );
 
   const selectedPresetIndex = useMemo(
