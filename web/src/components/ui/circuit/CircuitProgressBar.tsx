@@ -15,6 +15,13 @@ export interface CircuitProgressBarProps {
  * animates 0->1 once and never resets: completed sub-segments stay fully
  * filled, and only the live phase's sub-segment tracks `progress`. The
  * final round has no rest sub-segment, since no rest phase ever follows it.
+ *
+ * Every segment for every round — including future ones — renders from the
+ * very first paint as a low-opacity (pending) track; only each segment's
+ * own fill grows as it becomes active/done, so the total segment count
+ * never changes once a circuit starts. Work segments fill in the accent
+ * color; rest segments fill in a neutral grey, so phase is distinguishable
+ * by color, not just position.
  */
 export default function CircuitProgressBar({
   rounds,
@@ -49,9 +56,17 @@ export default function CircuitProgressBar({
 
         return (
           <div key={i} className="flex flex-1 gap-0.5">
-            <CircuitProgressSegment className="flex-[2]" fraction={workFraction} />
+            <CircuitProgressSegment
+              className="flex-[2]"
+              fraction={workFraction}
+              fillClassName="bg-[var(--accent-primary)]"
+            />
             {!isFinalRound && (
-              <CircuitProgressSegment className="flex-1" fraction={restFraction} />
+              <CircuitProgressSegment
+                className="flex-1"
+                fraction={restFraction}
+                fillClassName="bg-[var(--contrast-three)]"
+              />
             )}
           </div>
         );
@@ -63,16 +78,18 @@ export default function CircuitProgressBar({
 function CircuitProgressSegment({
   fraction,
   className,
+  fillClassName,
 }: {
   fraction: number;
   className: string;
+  fillClassName: string;
 }) {
   return (
     <div
-      className={`h-1.5 overflow-hidden rounded-full bg-[var(--dark-one)] ${className}`}
+      className={`h-1.5 overflow-hidden rounded-full bg-[var(--contrast-one)]/30 ${className}`}
     >
       <div
-        className="h-full rounded-full bg-[var(--accent-primary)] transition-[width] duration-200 ease-linear"
+        className={`h-full rounded-full transition-[width] duration-200 ease-linear ${fillClassName}`}
         style={{ width: `${fraction * 100}%` }}
       />
     </div>
