@@ -77,9 +77,21 @@ export default function CircuitRunScreen({
           <CircuitProgressBar
             rounds={rounds}
             currentRound={round}
-            currentRoundProgress={progress}
             phase={phase}
+            progress={progress}
           />
+        </div>
+
+        <div className="space-mono mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs uppercase tracking-wide text-[var(--contrast-three)]">
+          <span className="flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-[var(--accent-primary)]" />
+            Work {formatMinSec(workSec)}
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-[var(--dark-two)]" />
+            Rest {formatMinSec(restSec)}
+          </span>
+          <span>{rounds} Rounds</span>
         </div>
       </div>
     </div>

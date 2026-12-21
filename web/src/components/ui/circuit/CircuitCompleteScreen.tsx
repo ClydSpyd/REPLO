@@ -30,8 +30,8 @@ export default function CircuitCompleteScreen({
       <CircuitProgressBar
         rounds={rounds}
         currentRound={rounds}
-        currentRoundProgress={1}
         phase="complete"
+        progress={1}
       />
 
       {/* Summary line */}

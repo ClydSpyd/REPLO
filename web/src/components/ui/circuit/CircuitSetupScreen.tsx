@@ -68,8 +68,8 @@ export default function CircuitSetupScreen({
           <CircuitProgressBar
             rounds={rounds}
             currentRound={1}
-            currentRoundProgress={0}
             phase="setup"
+            progress={0}
           />
         </div>
 
