@@ -4,26 +4,8 @@ import { FaPause, FaPlay, FaStopwatch } from 'react-icons/fa';
 import { FiEdit2, FiMinus, FiPlus, FiX } from 'react-icons/fi';
 import { LuTimer } from 'react-icons/lu';
 import useOutsideClick from '../../hooks/useOutsideClick';
-import type {
-  RestTimerEngine,
-  RestTimerMode,
-} from '../../hooks/useRestTimerEngine';
-
-/** MM:SS from ms — ceil for a countdown (shows the full second until it elapses), floor for a stopwatch. */
-function formatClock(displayMs: number, mode: RestTimerMode): string {
-  const totalSec =
-    mode === 'stopwatch'
-      ? Math.floor(displayMs / 1000)
-      : Math.ceil(displayMs / 1000);
-  const mm = Math.floor(totalSec / 60);
-  const ss = totalSec % 60;
-  return `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
-}
-
-/** Preset label: `M:SS` (e.g. 1:30) — minutes unpadded, matching the mockup. */
-function formatPreset(seconds: number): string {
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-}
+import { formatClock, formatMinSec } from '../../utils/duration-format';
+import type { RestTimerEngine } from '../../hooks/useRestTimerEngine';
 
 export default function RestTimerModal({
   engine,
@@ -124,7 +106,7 @@ export default function RestTimerModal({
           />
         ) : (
           <div className="anotation my-8 text-center text-7xl! font-bold tracking-normal! text-[var(--text-strong)]! tabular-nums lg:text-8xl!">
-            {formatClock(displayMs, mode)}
+            {formatClock(displayMs, mode === 'stopwatch' ? 'floor' : 'ceil')}
           </div>
         )}
 
@@ -171,7 +153,7 @@ export default function RestTimerModal({
                       <FiMinus />
                     </StepButton>
                     <span className="space-mono text-sm text-[var(--accent-primary)] tabular-nums">
-                      {formatPreset(seconds)}
+                      {formatMinSec(seconds)}
                     </span>
                     <StepButton
                       label={`Increase preset ${index + 1}`}
@@ -192,7 +174,7 @@ export default function RestTimerModal({
                         : 'border-[var(--contrast-one)] bg-[var(--dark-one)] text-[var(--contrast-three)] hover:border-[var(--accent-primary)]'
                     }`}
                   >
-                    {formatPreset(seconds)}
+                    {formatMinSec(seconds)}
                   </button>
                 ),
               )}
