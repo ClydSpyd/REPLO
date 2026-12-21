@@ -2,39 +2,30 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { FaPause, FaPlay, FaStopwatch } from 'react-icons/fa';
 import { FiEdit2, FiMinus, FiPlus, FiX } from 'react-icons/fi';
-import { LuTimer } from 'react-icons/lu';
+import { LuRepeat, LuTimer } from 'react-icons/lu';
 import useOutsideClick from '../../hooks/useOutsideClick';
-import type {
-  RestTimerEngine,
-  RestTimerMode,
-} from '../../hooks/useRestTimerEngine';
+import { formatClock, formatMinSec } from '../../utils/duration-format';
+import type { RestTimerEngine } from '../../hooks/useRestTimerEngine';
+import type { CircuitTimerEngine } from '../../hooks/useCircuitTimerEngine';
+import CircuitTimerBody from './circuit/CircuitTimerBody';
 
-/** MM:SS from ms — ceil for a countdown (shows the full second until it elapses), floor for a stopwatch. */
-function formatClock(displayMs: number, mode: RestTimerMode): string {
-  const totalSec =
-    mode === 'stopwatch'
-      ? Math.floor(displayMs / 1000)
-      : Math.ceil(displayMs / 1000);
-  const mm = Math.floor(totalSec / 60);
-  const ss = totalSec % 60;
-  return `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
-}
-
-/** Preset label: `M:SS` (e.g. 1:30) — minutes unpadded, matching the mockup. */
-function formatPreset(seconds: number): string {
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-}
+type ActiveMode = 'timer' | 'stopwatch' | 'circuits';
 
 export default function RestTimerModal({
-  engine,
+  activeMode,
+  setActiveMode,
+  timerEngine,
+  circuitEngine,
   onClose,
 }: {
-  engine: RestTimerEngine;
+  activeMode: ActiveMode;
+  setActiveMode: (mode: ActiveMode) => void;
+  timerEngine: RestTimerEngine;
+  circuitEngine: CircuitTimerEngine;
   onClose: () => void;
 }) {
   const {
     mode,
-    setMode,
     isRunning,
     displayMs,
     progress,
@@ -47,7 +38,9 @@ export default function RestTimerModal({
     start,
     pause,
     reset,
-  } = engine;
+  } = timerEngine;
+
+  const tabsLocked = timerEngine.isRunning || circuitEngine.isLocked;
 
   const panelRef = useRef<HTMLDivElement>(null);
   const [editing, setEditing] = useState(false);
@@ -98,138 +91,152 @@ export default function RestTimerModal({
 
         {/* Mode toggle */}
         <div
-          className={`mt-6 grid grid-cols-2 gap-2 rounded-xl border border-[var(--contrast-one)] bg-[var(--dark-one)] p-1.5 ${isRunning ? 'pointer-events-none opacity-50' : ''}`}
+          className={`mt-6 grid grid-cols-3 gap-2 rounded-xl border border-[var(--contrast-one)] bg-[var(--dark-one)] p-1.5 ${tabsLocked ? 'pointer-events-none opacity-50' : ''}`}
         >
           <ModeTab
             icon={<LuTimer />}
             label="Timer"
-            active={mode === 'timer'}
-            onClick={() => setMode('timer')}
+            active={activeMode === 'timer'}
+            onClick={() => setActiveMode('timer')}
           />
           <ModeTab
             icon={<FaStopwatch />}
             label="Stopwatch"
-            active={mode === 'stopwatch'}
-            onClick={() => setMode('stopwatch')}
+            active={activeMode === 'stopwatch'}
+            onClick={() => setActiveMode('stopwatch')}
+          />
+          <ModeTab
+            icon={<LuRepeat />}
+            label="Circuits"
+            active={activeMode === 'circuits'}
+            onClick={() => setActiveMode('circuits')}
           />
         </div>
 
-        {/* Display — editable when idle in timer mode (direct entry + ± steps),
-            static while running or in stopwatch mode. */}
-        {mode === 'timer' && !isRunning ? (
-          <DurationEditor
-            valueMs={displayMs}
-            onAdjust={adjustDuration}
-            onSet={setDuration}
-          />
-        ) : (
-          <div className="anotation my-8 text-center text-7xl! font-bold tracking-normal! text-[var(--text-strong)]! tabular-nums lg:text-8xl!">
-            {formatClock(displayMs, mode)}
+        {activeMode === 'circuits' ? (
+          <div className="mt-6">
+            <CircuitTimerBody engine={circuitEngine} />
           </div>
-        )}
-
-        {/* Timer-only: progress + quick presets */}
-        {mode === 'timer' && (
+        ) : (
           <>
-            <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--dark-one)]">
-              <div
-                className="h-full rounded-full bg-[var(--accent-primary)] transition-[width] duration-200 ease-linear"
-                style={{ width: `${progress * 100}%` }}
+            {/* Display — editable when idle in timer mode (direct entry + ± steps),
+                static while running or in stopwatch mode. */}
+            {mode === 'timer' && !isRunning ? (
+              <DurationEditor
+                valueMs={displayMs}
+                onAdjust={adjustDuration}
+                onSet={setDuration}
               />
-            </div>
-
-            <div
-              className={`mt-6 flex items-center gap-3 ${isRunning ? 'pointer-events-none opacity-50' : ''}`}
-            >
-              <span className="space-mono whitespace-nowrap text-xs uppercase tracking-wide text-[var(--contrast-three)]">
-                Quick Presets
-              </span>
-              <span className="h-px flex-1 bg-[var(--contrast-one)]" />
-              <button
-                type="button"
-                onClick={() => setEditing((value) => !value)}
-                className="space-mono flex items-center gap-1.5 text-xs uppercase tracking-wide text-[var(--accent-primary)] transition-opacity hover:opacity-80"
-              >
-                <FiEdit2 />
-                {editing ? 'Done' : 'Edit'}
-              </button>
-            </div>
-
-            <div
-              className={`mt-3 grid grid-cols-2 gap-3 ${isRunning ? 'pointer-events-none opacity-50' : ''}`}
-            >
-              {presets.map((seconds, index) =>
-                index > 1 ? null : editing ? (
-                  <div
-                    key={index}
-                    className="flex items-center justify-between gap-1 rounded-xl border border-[var(--accent-primary)] bg-[var(--dark-one)] p-1.5"
-                  >
-                    <StepButton
-                      label={`Decrease preset ${index + 1}`}
-                      onClick={() => adjustPreset(index, -1)}
-                    >
-                      <FiMinus />
-                    </StepButton>
-                    <span className="space-mono text-sm text-[var(--accent-primary)] tabular-nums">
-                      {formatPreset(seconds)}
-                    </span>
-                    <StepButton
-                      label={`Increase preset ${index + 1}`}
-                      onClick={() => adjustPreset(index, 1)}
-                    >
-                      <FiPlus />
-                    </StepButton>
-                  </div>
-                ) : (
-                  <button
-                    key={index}
-                    type="button"
-                    onClick={() => selectPreset(seconds)}
-                    aria-pressed={selectedPresetIndex === index}
-                    className={`space-mono rounded-xl border px-2 py-4 text-sm tabular-nums transition-colors ${
-                      selectedPresetIndex === index
-                        ? 'border-[var(--accent-primary)] bg-[var(--hint-primary-dark)] text-[var(--accent-primary)]'
-                        : 'border-[var(--contrast-one)] bg-[var(--dark-one)] text-[var(--contrast-three)] hover:border-[var(--accent-primary)]'
-                    }`}
-                  >
-                    {formatPreset(seconds)}
-                  </button>
-                ),
-              )}
-            </div>
-
-            <div className="mt-5 block h-px flex-1 bg-[var(--contrast-one)]" />
-          </>
-        )}
-
-        {/* Actions */}
-        <div className="mt-6 grid grid-cols-2 gap-3">
-          <button
-            type="button"
-            onClick={isRunning ? pause : start}
-            disabled={!isRunning && !canStart}
-            className="anton flex items-center justify-center gap-2 rounded-xl bg-[var(--accent-primary)] px-6 py-4 text-lg font-extrabold uppercase tracking-wide text-[var(--text-contrast)] transition-colors hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {isRunning ? (
-              <>
-                <FaPause className="text-sm" />
-                Pause
-              </>
             ) : (
+              <div className="anotation my-8 text-center text-7xl! font-bold tracking-normal! text-[var(--text-strong)]! tabular-nums lg:text-8xl!">
+                {formatClock(displayMs, mode === 'stopwatch' ? 'floor' : 'ceil')}
+              </div>
+            )}
+
+            {/* Timer-only: progress + quick presets */}
+            {mode === 'timer' && (
               <>
-                <FaPlay className="text-sm" />
-                Start
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--dark-one)]">
+                  <div
+                    className="h-full rounded-full bg-[var(--accent-primary)] transition-[width] duration-200 ease-linear"
+                    style={{ width: `${progress * 100}%` }}
+                  />
+                </div>
+
+                <div
+                  className={`mt-6 flex items-center gap-3 ${isRunning ? 'pointer-events-none opacity-50' : ''}`}
+                >
+                  <span className="space-mono whitespace-nowrap text-xs uppercase tracking-wide text-[var(--contrast-three)]">
+                    Quick Presets
+                  </span>
+                  <span className="h-px flex-1 bg-[var(--contrast-one)]" />
+                  <button
+                    type="button"
+                    onClick={() => setEditing((value) => !value)}
+                    className="space-mono flex items-center gap-1.5 text-xs uppercase tracking-wide text-[var(--accent-primary)] transition-opacity hover:opacity-80"
+                  >
+                    <FiEdit2 />
+                    {editing ? 'Done' : 'Edit'}
+                  </button>
+                </div>
+
+                <div
+                  className={`mt-3 grid grid-cols-2 gap-3 ${isRunning ? 'pointer-events-none opacity-50' : ''}`}
+                >
+                  {presets.map((seconds, index) =>
+                    index > 1 ? null : editing ? (
+                      <div
+                        key={index}
+                        className="flex items-center justify-between gap-1 rounded-xl border border-[var(--accent-primary)] bg-[var(--dark-one)] p-1.5"
+                      >
+                        <StepButton
+                          label={`Decrease preset ${index + 1}`}
+                          onClick={() => adjustPreset(index, -1)}
+                        >
+                          <FiMinus />
+                        </StepButton>
+                        <span className="space-mono text-sm text-[var(--accent-primary)] tabular-nums">
+                          {formatMinSec(seconds)}
+                        </span>
+                        <StepButton
+                          label={`Increase preset ${index + 1}`}
+                          onClick={() => adjustPreset(index, 1)}
+                        >
+                          <FiPlus />
+                        </StepButton>
+                      </div>
+                    ) : (
+                      <button
+                        key={index}
+                        type="button"
+                        onClick={() => selectPreset(seconds)}
+                        aria-pressed={selectedPresetIndex === index}
+                        className={`space-mono rounded-xl border px-2 py-4 text-sm tabular-nums transition-colors ${
+                          selectedPresetIndex === index
+                            ? 'border-[var(--accent-primary)] bg-[var(--hint-primary-dark)] text-[var(--accent-primary)]'
+                            : 'border-[var(--contrast-one)] bg-[var(--dark-one)] text-[var(--contrast-three)] hover:border-[var(--accent-primary)]'
+                        }`}
+                      >
+                        {formatMinSec(seconds)}
+                      </button>
+                    ),
+                  )}
+                </div>
+
+                <div className="mt-5 block h-px flex-1 bg-[var(--contrast-one)]" />
               </>
             )}
-          </button>
-          <button
-            type="button"
-            onClick={reset}
-            className="anton rounded-xl border border-[var(--contrast-one)] bg-[var(--dark-one)] px-6 py-4 text-lg font-extrabold uppercase tracking-wide text-[var(--text-strong)] transition-colors hover:border-[var(--accent-primary)]"
-          >
-            Reset
-          </button>
-        </div>
+
+            {/* Actions */}
+            <div className="mt-6 grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={isRunning ? pause : start}
+                disabled={!isRunning && !canStart}
+                className="anton flex items-center justify-center gap-2 rounded-xl bg-[var(--accent-primary)] px-6 py-4 text-lg font-extrabold uppercase tracking-wide text-[var(--text-contrast)] transition-colors hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {isRunning ? (
+                  <>
+                    <FaPause className="text-sm" />
+                    Pause
+                  </>
+                ) : (
+                  <>
+                    <FaPlay className="text-sm" />
+                    Start
+                  </>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={reset}
+                className="anton rounded-xl border border-[var(--contrast-one)] bg-[var(--dark-one)] px-6 py-4 text-lg font-extrabold uppercase tracking-wide text-[var(--text-strong)] transition-colors hover:border-[var(--accent-primary)]"
+              >
+                Reset
+              </button>
+            </div>
+          </>
+        )}
       </div>
     </div>,
     document.body,
@@ -264,7 +271,7 @@ function ModeTab({
   );
 }
 
-function StepButton({
+export function StepButton({
   label,
   onClick,
   children,

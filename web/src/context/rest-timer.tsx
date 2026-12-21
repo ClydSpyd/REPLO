@@ -7,8 +7,11 @@ import {
   type ReactNode,
 } from 'react';
 import { useRestTimerEngine } from '../hooks/useRestTimerEngine';
+import { useCircuitTimerEngine } from '../hooks/useCircuitTimerEngine';
 import RestTimerModal from '../components/ui/RestTimerModal';
 import { useToast } from './toast';
+
+type ActiveMode = 'timer' | 'stopwatch' | 'circuits';
 
 interface RestTimerContextValue {
   /** Open the rest-timer modal. */
@@ -21,10 +24,11 @@ interface RestTimerContextValue {
 const RestTimerContext = createContext<RestTimerContextValue | null>(null);
 
 /**
- * Hosts the single rest-timer modal and its timing engine, exposing open/close
- * to any descendant (the WorkoutSummary and ViewHeader triggers). The engine
- * lives here rather than in the modal so a running countdown keeps ticking
- * after the modal is closed, announcing completion via a toast.
+ * Hosts the single rest-timer modal and its timing engines, exposing
+ * open/close to any descendant (the WorkoutSummary and ViewHeader triggers).
+ * The engines live here rather than in the modal so a running countdown
+ * keeps ticking after the modal is closed, announcing completion via a
+ * toast.
  */
 export default function RestTimerProvider({
   children,
@@ -32,21 +36,44 @@ export default function RestTimerProvider({
   children: ReactNode;
 }) {
   const [isOpen, setIsOpen] = useState(false);
+  const [activeMode, setActiveModeState] = useState<ActiveMode>('timer');
   const { info } = useToast();
 
-  const engine = useRestTimerEngine({
+  const timerEngine = useRestTimerEngine({
     onComplete: () => info('Rest complete', 'Time to get back to it.'),
+  });
+
+  const circuitEngine = useCircuitTimerEngine({
+    onComplete: () => info('Circuit complete', 'Nice work.'),
   });
 
   const open = useCallback(() => setIsOpen(true), []);
   const close = useCallback(() => setIsOpen(false), []);
+
+  const setActiveMode = useCallback(
+    (target: ActiveMode) => {
+      setActiveModeState(target);
+      if (target === 'timer' || target === 'stopwatch') {
+        timerEngine.setMode(target);
+      }
+    },
+    [timerEngine],
+  );
 
   const value = useMemo(() => ({ open, close, isOpen }), [open, close, isOpen]);
 
   return (
     <RestTimerContext.Provider value={value}>
       {children}
-      {isOpen && <RestTimerModal engine={engine} onClose={close} />}
+      {isOpen && (
+        <RestTimerModal
+          activeMode={activeMode}
+          setActiveMode={setActiveMode}
+          timerEngine={timerEngine}
+          circuitEngine={circuitEngine}
+          onClose={close}
+        />
+      )}
     </RestTimerContext.Provider>
   );
 }
