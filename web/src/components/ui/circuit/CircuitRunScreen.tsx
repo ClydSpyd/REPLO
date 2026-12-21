@@ -21,6 +21,11 @@ export default function CircuitRunScreen({
   const isWork = phase === 'work';
   const isFinalRound = round >= rounds;
 
+  // Cumulative totals across the whole circuit (no trailing rest after the
+  // final round), for the WORK/REST legend — not the per-round workSec/restSec.
+  const totalWorkSec = rounds * workSec;
+  const totalRestSec = Math.max(0, rounds - 1) * restSec;
+
   const nextLabel = isWork
     ? isFinalRound
       ? 'NEXT · COMPLETE'
@@ -82,14 +87,14 @@ export default function CircuitRunScreen({
           />
         </div>
 
-        <div className="space-mono mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs uppercase tracking-wide text-[var(--contrast-three)]">
+        <div className="space-mono mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs uppercase tracking-wide text-[var(--contrast-three)]">
           <span className="flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-full bg-[var(--accent-primary)]" />
-            Work {formatMinSec(workSec)}
+            Work {formatMinSec(totalWorkSec)}
           </span>
-          <span className="flex items-center gap-1.5">
+          <span className="flex items-center gap-1.5 text-[var(--contrast-three)]">
             <span className="h-2.5 w-2.5 rounded-full bg-[var(--contrast-three)]" />
-            Rest {formatMinSec(restSec)}
+            Rest {formatMinSec(totalRestSec)}
           </span>
           <span>{rounds} Rounds</span>
         </div>
