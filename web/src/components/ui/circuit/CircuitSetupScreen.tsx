@@ -79,7 +79,7 @@ export default function CircuitSetupScreen({
             Work {formatMinSec(workSec)}
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-[var(--dark-two)]" />
+            <span className="h-2.5 w-2.5 rounded-full bg-[var(--contrast-three)]" />
             Rest {formatMinSec(restSec)}
           </span>
           <span>{rounds} Rounds</span>

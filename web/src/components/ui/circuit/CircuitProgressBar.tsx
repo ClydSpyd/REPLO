@@ -86,7 +86,7 @@ function CircuitProgressSegment({
 }) {
   return (
     <div
-      className={`h-1.5 overflow-hidden rounded-full bg-[var(--contrast-one)]/30 ${className}`}
+      className={`h-2.5 overflow-hidden rounded-full bg-[var(--contrast-one)]/55 ${className}`}
     >
       <div
         className={`h-full rounded-full transition-[width] duration-200 ease-linear ${fillClassName}`}
