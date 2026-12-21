@@ -246,7 +246,7 @@ function ModeTab({
   );
 }
 
-function StepButton({
+export function StepButton({
   label,
   onClick,
   children,
