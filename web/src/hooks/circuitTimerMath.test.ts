@@ -3,10 +3,40 @@ import {
   totalDurationSec,
   remainingAfterPhaseSec,
   tickCircuit,
+  clampCircuitRounds,
+  clampCircuitSeconds,
   type CircuitConfig,
 } from './circuitTimerMath';
 
 const config: CircuitConfig = { rounds: 3, workSec: 10, restSec: 5 };
+
+describe('clampCircuitRounds', () => {
+  it('passes through a value within range unchanged', () => {
+    expect(clampCircuitRounds(5)).toBe(5);
+  });
+
+  it('clamps a value below the minimum up to the minimum', () => {
+    expect(clampCircuitRounds(0)).toBe(1);
+  });
+
+  it('clamps a value above the maximum down to the maximum', () => {
+    expect(clampCircuitRounds(25)).toBe(20);
+  });
+});
+
+describe('clampCircuitSeconds', () => {
+  it('passes through a value within range unchanged, with no step-rounding', () => {
+    expect(clampCircuitSeconds(20)).toBe(20);
+  });
+
+  it('clamps a value below the minimum up to the minimum', () => {
+    expect(clampCircuitSeconds(5)).toBe(15);
+  });
+
+  it('clamps a value above the maximum down to the maximum', () => {
+    expect(clampCircuitSeconds(5000)).toBe(3600);
+  });
+});
 
 describe('totalDurationSec', () => {
   it('sums work and inter-round rest, with no trailing rest', () => {

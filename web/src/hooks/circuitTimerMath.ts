@@ -23,9 +23,7 @@ export function clampCircuitRounds(n: number): number {
 }
 
 export function clampCircuitSeconds(n: number): number {
-  const clamped = Math.max(CIRCUIT_SEC_MIN, Math.min(CIRCUIT_SEC_MAX, n));
-  // Round to nearest step
-  return Math.round(clamped / CIRCUIT_SEC_STEP) * CIRCUIT_SEC_STEP;
+  return Math.min(CIRCUIT_SEC_MAX, Math.max(CIRCUIT_SEC_MIN, n));
 }
 
 export function totalDurationSec(config: CircuitConfig): number {
